@@ -300,7 +300,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Hallens mått, väggar, portar, pelare och det som redan står i lokalen. Allt som påverkar var de nya maskinerna kan placeras.",
     "area.plant.title": "Anläggningen",
     "area.plant.why":
-      "Maskinerna du vill ha och var de står i hallen.",
+      "Dra in maskinerna från biblioteket överst och placera dem i hallen. Maskiner snäpper mot varandra. Markera en maskin för att ställa in den här.",
     "area.optional": "Valfritt",
     "area.optionalStep": "Valfritt steg",
     "area.stepOf": "Steg {n} av {total}",
@@ -463,7 +463,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "quote.air": "Tryckluft",
     "quote.none": "Ingen",
     "quote.nonePlural": "Inga",
-    "quote.pits": "Gropar",
+    "quote.pits": "Gropar i golvet",
     "quote.pitCount": "{count} st",
     "quote.clearHeight": "Fri takhöjd",
     "quote.hall": "Hall",
@@ -613,7 +613,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     /* Guide, tips och start- och slutpunkter */
     "tip.select.title": "Markera och flytta",
     "tip.select.body":
-      "Klicka på något för att se och ändra det, och dra för att flytta. Skift-klick markerar flera, en ruta dragen över golvet ringar in, och dubbelklick på en maskin markerar hela linjen — sedan flyttas allt i ett drag. Dra i hallens kant eller hörn för att ändra ytan.",
+      "Klicka på något för att se och ändra det, och dra för att flytta. Skift-klick markerar flera, en ruta dragen över golvet ringar in, och dubbelklick på en maskin markerar hela linjen – sedan flyttas allt i ett drag. Maskiner snäpper mot varandras portar och kanter; håll Alt för att bara följa rastret. Zoner och objekt ändras med handtagen i hörnen, rullbanor med handtaget i änden.",
     "tip.select.hint":
       "Klicka för att markera, skift-klick för flera, dra en ruta för att ringa in. Dubbelklick på en maskin markerar hela linjen.",
     "tip.wall.title": "Rita vägg",
@@ -635,9 +635,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tip.measure.body":
       "Dra mellan två punkter för att se avståndet. Släpp, skriv gärna vad som mäts och välj Spara mått, så ligger måttet kvar på ritningen. Skift låser vågrätt eller lodrätt.",
     "tip.measure.hint":
-      "Dra mellan två punkter. När du släpper kan du skriva en kommentar och välja Spara mått eller Ta bort.",
+      "Dra mellan två punkter. Håll Skift för ett rakt mått, vågrätt eller lodrätt. När du släpper kan du skriva en kommentar och välja Spara mått eller Ta bort.",
     "tip.zones.body":
-      "Maskinernas service- och säkerhetszoner — ytor som måste hållas fria runt varje maskin.",
+      "Visar de streckade ytorna runt maskinerna: fritt utrymme, serviceytor och skyddszoner som måste hållas fria. En förklaring visas i planens nedre vänstra hörn.",
     "cad.hallResize.title": "Ändra hallens yta",
     "cad.hallResize.body":
       "Dra i kanten eller hörnet. Måttet visas medan du drar, och allt kan också skrivas in exakt under Hall och zoner.",
@@ -790,6 +790,265 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.underlay.fit": "Lägg i hallens hörn",
     "area.underlay.private":
       "Ritningen sparas bara i din webbläsare. Den följer inte med delningslänken eller offerten.",
+    "diag.titleShort": "Anmärkningar",
+    "diag.dragHint":
+      "Dra i rubriken för att flytta listan. Dubbelklicka för att fälla ihop.",
+    "diag.resetPos": "Tillbaka till hörnet",
+    "diag.collapse": "Fäll ihop",
+    "diag.expand": "Fäll ut",
+    "diag.errorsHead": "Fel – måste rättas ({count})",
+    "diag.warningsHead": "Varningar – bör ses över ({count})",
+    "diag.infoHead": "Information ({count})",
+    "quote.pitsHint":
+      "Maskiner som står nedsänkta i golvet, t.ex. lyftbord och vissa transportörer, kräver en gjuten grop i betongen. Antalet gropar påverkar grundarbetet i lokalen.",
+    "legend.zones.title": "Maskinzoner",
+    "legend.zones.clearance": "Fritt utrymme:",
+    "legend.zones.clearance.d":
+      "avstånd runt maskinen som ska hållas fritt från annan utrustning.",
+    "legend.zones.service": "Serviceyta:",
+    "legend.zones.service.d": "plats för underhåll, påfyllning och operatör.",
+    "legend.zones.safety": "Skyddszon:",
+    "legend.zones.safety.d": "ingen får vistas här när maskinen är i drift.",
+    "legend.zones.pit": "Grop:",
+    "legend.zones.pit.d": "maskinen står nedsänkt i golvet.",
+    "legend.zones.toggle": "Dölj zonerna med G.",
+    "ai.prompt.shorter": "Optimera layouten så att den blir kortare",
+    "ai.prompt.warnings": "Varför får jag varningarna?",
+    "ai.prompt.otherSide": "Vad händer om trucken kommer från andra hållet?",
+    "ai.filePrompt.drawHall": "Rita upp lokalen efter den här ritningen",
+    "ai.filePrompt.buildLine": "Bygg linjen efter det här flödet",
+    "ai.filePrompt.describe": "Vad ser du på bilden?",
+    "ai.serverStatus": "Servern svarade {status}.",
+    "ai.offline": "Nätverket svarade inte.",
+    "ai.unavailable":
+      "Assistenten är tillfälligt otillgänglig. Verktyget fungerar utan den.",
+    "ai.placeholder": "Fråga om placering, kapacitet eller pris…",
+    "ai.filePlaceholder": "Vad ska jag göra med filen?",
+    "ai.variantCount": "{count} förslag",
+    "ai.title": "Assistent",
+    "ai.noApiKey": "Ingen API-nyckel",
+    "ai.queued":
+      "Underlaget är inskickat. Du får besked uppe till vänster när förslaget står — rita vidare under tiden.",
+    "ai.scaleUnverified":
+      "Skalan är inte belagd: assistenten hittade inget mått på ritningen att skala efter, så hallens mått är en gissning. Skriv ett känt mått så räknar den om.",
+    "ai.noAnswer": "Assistenten avslutade utan att skriva något svar.",
+    "ai.noAnswerMaxRounds":
+      "Assistenten avslutade utan att skriva något svar — den nådde taket på {rounds} arbetsrundor.",
+    "ai.noTools": "Inga verktyg anropades.",
+    "ai.thinking": "Tänker…",
+    "ai.slowHint":
+      "Underlag tar tid att läsa. Nästa gång kan du välja Bygg i bakgrunden och rita vidare under tiden.",
+    "ai.attachLabel": "Bifoga ritning eller bild",
+    "ai.attachTitle":
+      "Bifoga ritning över lokalen eller bild på flödet (png, jpg, pdf)",
+    "ai.reading": "Läser…",
+    "ai.attach": "Bifoga",
+    "ai.backgroundTitle":
+      "Assistenten arbetar i bakgrunden och säger till när förslaget står",
+    "ai.background": "Bygg i bakgrunden",
+    "ai.send": "Skicka",
+    "ai.previewing":
+      "Förhandsgranskar “{name}”. Klicka Förhandsgranska igen för att gå tillbaka.",
+    "ai.variant.unchanged": "Oförändrat ({value})",
+    "ai.variant.length": "Längd {diff}",
+    "ai.variant.capacity": "Kapacitet {diff}",
+    "ai.variant.issues": "Anmärkningar {before} → {after}",
+    "ai.variant.showing": "Visar",
+    "ai.variant.preview": "Förhandsgranska",
+    "ai.variant.apply": "Använd",
+    "ai.tool.get_machine_library": "maskinbiblioteket",
+    "ai.tool.get_current_layout": "layoutkontroll",
+    "ai.tool.add_machine": "lägger till maskin",
+    "ai.tool.remove_machine": "tar bort maskin",
+    "ai.tool.set_hall": "hallmått",
+    "ai.tool.estimate_price": "prisberäkning",
+    "ai.tool.clear_line": "tömmer linjen",
+    "ai.tool.draw_hall": "ritar upp lokalen",
+    "ai.tool.propose_variant": "sparar förslag",
+    "draftJob.offline":
+      "Nätverket svarade inte. Prova igen, eller rita för hand så länge.",
+    "draftJob.kicker": "Innan du börjar",
+    "draftJob.title": "Har du en ritning eller en skiss?",
+    "draftJob.intro":
+      "Ladda upp en ritning över lokalen eller en bild på tänkt flöde, så bygger assistenten ett förslag åt dig. Det tar några minuter och sker i bakgrunden — du kan rita och lägga till maskiner under tiden, och får besked här i verktyget när förslaget står.",
+    "draftJob.chooseLabel": "Välj ritning eller bild",
+    "draftJob.addMore": "Lägg till fler",
+    "draftJob.chooseFiles": "Välj filer",
+    "draftJob.fileHint": "png, jpg eller pdf · max {max} filer",
+    "draftJob.noteLabel": "Vad ska anläggningen göra? (frivilligt)",
+    "draftJob.notePlaceholder":
+      "T.ex. 18 paket i timmen, truckströläggning, hallen är 48 m lång.",
+    "draftJob.scaleHint":
+      "Skriv gärna ett känt mått. Utan skala kan en ritning inte mätas, och då säger assistenten till i stället för att gissa.",
+    "draftJob.send": "Skicka in och börja rita",
+    "draftJob.skip": "Nej tack — jag ritar själv",
+    "draftJob.tool.get_machine_library": "läste maskinbiblioteket",
+    "draftJob.tool.get_current_layout": "kontrollerade layouten",
+    "draftJob.tool.add_machine": "lade till maskin",
+    "draftJob.tool.remove_machine": "tog bort maskin",
+    "draftJob.tool.set_hall": "satte hallens mått",
+    "draftJob.tool.clear_line": "tömde linjen",
+    "draftJob.tool.draw_hall": "ritade upp lokalen",
+    "draftJob.tool.estimate_price": "räknade pris",
+    "draftJob.tool.propose_variant": "sparade förslag",
+    "draftJob.building": "Assistenten bygger ditt förslag",
+    "draftJob.progress": "{step} sedan {since} · totalt {total}",
+    "draftJob.timeHint":
+      "Modellen tänker mellan stegen — det är oftast där tiden går. Admin ser hela tidsuppdelningen under Assistent.",
+    "draftJob.failed": "Förslaget blev inte klart",
+    "draftJob.notFinishedSentence": "Assistenten kom inte i mål.",
+    "draftJob.ready": "Ditt förslag är klart",
+    "draftJob.notFinished": "Assistenten kom inte i mål",
+    "draftJob.scaleUnverified":
+      "Skalan är inte belagd. Assistenten hittade inget mått att skala ritningen efter, så hallens mått är en gissning — mät i verkligheten innan du går vidare.",
+    "draftJob.noProposal":
+      "Inget förslag sparades. Texten ovan är vad assistenten svarade; nedan står vad den gjorde.",
+    "draftJob.apply": "Använd förslaget",
+    "draftJob.dismiss": "Klart — ta bort",
+    "draftJob.builtBy": "Byggt av {model}.",
+    "draftJob.builtByRounds": "Byggt av {model} på {rounds} rundor.",
+    "draftJob.undoHint": "Du kan ångra med Ctrl+Z om du använder ett förslag.",
+    "draftJob.rounds": "{rounds} arbetsrundor",
+    "draftJob.maxRounds": "nådde taket och hann inte bli klar",
+    "draftJob.noTools":
+      "Inga verktyg anropades. Modellen läste förmodligen aldrig underlaget.",
+    "draftJob.toolErrors":
+      "Felen ovan kommer från verktygen, inte från modellen: de säger vad den försökte göra som inte gick.",
+    "draftJob.summary.machines": "{count} maskiner",
+    "draftJob.summary.line": "linje {length} m",
+    "draftJob.summary.hall": "hall {length} × {width} m",
+    "draftJob.summary.walls": "{count} väggar",
+    "draftJob.summary.doors": "{count} portar",
+    "history.copyPrompt": "Kopiera historiken:",
+    "history.count": "{count} händelser",
+    "history.empty":
+      "Inget har hänt i projektet än. Allt du gör härifrån hamnar i listan: uppladdade ritningar, frågor till assistenten, ändringar i linjen.",
+    "history.hide": "Dölj",
+    "history.show": "Visa",
+    "history.copied": "Kopierat",
+    "history.copy": "Kopiera som text",
+    "history.confirmClear": "Ja, töm historiken",
+    "history.clear": "Töm",
+    "history.storageNote":
+      "Historiken ligger i den här webbläsaren och följer med när du sparar förslaget.",
+    "machineImages.productPage": "Produktsida",
+    "machineImages.datasheet": "Datablad",
+    "proposal.logIn": "Logga in för att spara förslag.",
+    "proposal.fetchFailed": "Kunde inte hämta dina förslag.",
+    "proposal.serverStatus": "Servern svarade {status}.",
+    "proposal.saved": "Sparat.",
+    "proposal.savedTemporary":
+      "Sparat för den här serverinstansen. {reason} Det försvinner vid omstart.",
+    "proposal.offline": "Nätverket svarade inte.",
+    "proposal.openFailed": "Förslaget gick inte att öppna.",
+    "proposal.saveAs": "Spara det här förslaget som",
+    "proposal.saving": "Sparar…",
+    "proposal.save": "Spara",
+    "proposal.nameHint":
+      "Underlag {reference}. Sparar du med ett namn som redan finns läggs det till som ett nytt förslag — namnet är en etikett, inte en nyckel.",
+    "proposal.empty": "Inga sparade förslag än.",
+    "proposal.open": "Öppna",
+    "share.loaded.title": "Delad konfiguration öppnad.",
+    "share.loaded.body":
+      "Underlag {reference}. Ändringar du gör här påverkar inte avsändarens version — dela en ny länk om du vill skicka tillbaka dem.",
+    "share.loaded.previousDraft":
+      "Ditt tidigare utkast finns kvar och går att hämta tillbaka.",
+    "share.unreadable.title": "Länken gick inte att läsa.",
+    "share.unreadable.body":
+      "Den är troligen avhuggen på vägen — e-postklienter bryter långa länkar. Be avsändaren skicka den igen, gärna som klickbar länk och inte som text.",
+    "share.outdated.title":
+      "Länken innehåller en konfiguration som inte gäller längre.",
+    "share.outdated.body":
+      "Den är gjord i en äldre version av konfiguratorn. Be avsändaren öppna sin konfiguration och dela en ny länk.",
+    "share.restore": "Mitt tidigare utkast",
+    "model.noModels":
+      "Inga maskinmodeller inlagda ännu – visar fotavtryck. Kör scripts/step-to-glb.mjs och peka ut GLB:n i admin.",
+    "model.withModels": "{count} av {total} maskiner har modell.",
+    "model.mismatchRow":
+      "{machine}: modellen är {model} m men biblioteket säger {library} m",
+    "model.missingTitle": "Modellfilen gick inte att hämta",
+    "model.missingBody":
+      "Maskinen ritas som sitt fotavtryck så länge. Vanligaste orsaken är att servern saknar DATABASE_URL – då ligger uppladdade modeller bara i minnet och försvinner när instansen startar om.",
+    "model.mismatchTitle": "Modell och mått skiljer sig",
+    "model.mismatchBody":
+      "Modellen visas i sin verkliga storlek – den är måttriktig ur STEP-filen, så det är maskindatan som behöver rättas. Ladda upp filen igen i admin, så tas måtten därifrån.",
+    "inspector.length": "Längd, m",
+    "inspector.lengthLess": "En halvmeter kortare",
+    "inspector.lengthMore": "En halvmeter längre",
+    "inspector.lengthRange":
+      "Ställbar {min}–{max} m. Dra också i handtaget i planen.",
+    "cad.lengthHandle": "Dra för att ändra längden",
+    "cad.snapHint":
+      "Maskiner snäpper mot varandras portar och kanter. Håll Alt för att bara följa rastret.",
+    "area.zones.draw": "Rita in zon",
+    "area.zones.drawing": "Ritar – klicka för att sluta",
+    "area.zones.drawHelp":
+      "Dra en ruta i planen. Verktyget står kvar med samma sort tills du trycker Esc. Ändra en zon i efterhand genom att dra i hörnen.",
+    "cad.resizeHandle": "Dra i hörnet för att ändra storlek",
+    "rule.capacityPending.t": "Kapaciteten jämförs när du angett den",
+    "rule.capacityPending.d":
+      "Målet står på förvalet {target} paket/h. Ange paket och kapacitet i steg 2, så jämförs maskinernas kapacitet mot ditt eget mål.",
+    "rule.capacity.fixParam":
+      "Lösning: ställ in {param} till {target} under maskinens inställningar.",
+    "rule.capacity.fixParallel":
+      "Lösning: med {count} st {machine} bredvid varandra nås målet, eller kontakta INKAB om en snabbare modell.",
+    "rule.capacity.fixParamButton": "Ställ in takten till {target} paket/h",
+    "library.title": "Bibliotek",
+    "library.all": "Alla maskiner",
+    "library.objects": "Övriga objekt",
+    "library.zones": "Zoner",
+    "library.hide": "Dölj biblioteket",
+    "library.show": "Visa biblioteket",
+    "library.drawInPlan": "Dra en ruta i planen",
+    "library.dragHint":
+      "Dra in i planen, eller klicka för att lägga på ledig yta.",
+    "area.machines.inBar":
+      "Maskinbiblioteket ({count} maskiner) finns i menyn överst. Dra in maskinerna i planen; här ställer du in den som är markerad.",
+    "category.infeed": "Inmatning",
+    "category.stacking": "Paketläggning",
+    "category.stickers": "Ströläggning",
+    "category.transport": "Transport",
+    "category.processing": "Bearbetning",
+    "category.finishing": "Finish",
+    "category.outfeed": "Utlastning",
+    "category.control": "Styrning",
+    "tour.title": "Guidad introduktion",
+    "tour.button": "Guide",
+    "tour.restart": "Starta den guidade introduktionen igen",
+    "tour.progress": "Guide · {n} av {total}",
+    "tour.skip": "Hoppa över guiden",
+    "tour.back": "Tillbaka",
+    "tour.next": "Nästa",
+    "tour.finish": "Börja rita",
+    "tour.welcome.t": "Välkommen till INKAB:s layoutkonfigurator",
+    "tour.welcome.d":
+      "På några minuter visar vi var allt finns. Du kan hoppa över guiden och starta den igen med knappen Guide i toppraden.",
+    "tour.steps.t": "Fyra steg",
+    "tour.steps.d":
+      "Lokalen, paket och kapacitet, anläggningen och offertunderlaget. Klicka på ett steg för att gå dit; en bock visar att det är klart.",
+    "tour.panel.t": "Inställningar för steget",
+    "tour.panel.d":
+      "Här står vad du gör i steget, i den blå rutan överst. Markerar du en maskin eller ett objekt visas dess inställningar här i stället.",
+    "tour.library.t": "Biblioteket",
+    "tour.library.d":
+      "Maskiner, övriga objekt och zoner. Dra en maskin in i planen, eller klicka för att lägga den på ledig yta. Delmaskiner, som ströfacksmagasinet, följer med automatiskt.",
+    "tour.canvas.t": "Planen",
+    "tour.canvas.d":
+      "Dra maskinerna dit de ska stå; de snäpper mot varandra. Skift-klick markerar flera, en ruta över golvet ringar in, dubbelklick markerar hela linjen. Ctrl+Z ångrar ett helt drag.",
+    "tour.tools.t": "Verktyg",
+    "tour.tools.d":
+      "Rita väggar, portar och zoner, ställ ut pelare och truckar, och mät avstånd. Kortkommandot står på varje knapp; Esc går tillbaka till Markera.",
+    "tour.objects.t": "Allt i layouten",
+    "tour.objects.d":
+      "En lista över maskiner, väggar, zoner och objekt. Klicka för att markera; en röd cirkel är ett fel, en gul triangel en varning.",
+    "tour.status.t": "Mått, kapacitet och anmärkningar",
+    "tour.status.d":
+      "Anläggningens mått och kapacitet. Fel (röda) måste rättas, varningar (gula) bör ses över – klicka för att se listan och lösningsförslag.",
+    "tour.done.t": "Klart att börja",
+    "tour.done.d":
+      "Börja med lokalen: hallens mått, portar och det som redan står där. Starta guiden igen när du vill med Guide i toppraden.",
+    "legend.zones.question": "Vad betyder de streckade ytorna?",
+    "app.loading": "Laddar…",
   },
 
   en: {
@@ -1072,7 +1331,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "The hall’s dimensions, walls, doors, columns and whatever already stands in the building. Everything that affects where the new machines can go.",
     "area.plant.title": "The plant",
     "area.plant.why":
-      "The machines you want and where they stand in the hall.",
+      "Drag machines in from the library at the top and place them in the hall. Machines snap to each other. Select a machine to set it up here.",
     "area.optional": "Optional",
     "area.optionalStep": "Optional step",
     "area.stepOf": "Step {n} of {total}",
@@ -1237,7 +1496,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "quote.air": "Compressed air",
     "quote.none": "None",
     "quote.nonePlural": "None",
-    "quote.pits": "Pits",
+    "quote.pits": "Floor pits",
     "quote.pitCount": "{count}",
     "quote.clearHeight": "Clear ceiling height",
     "quote.hall": "Hall",
@@ -1389,7 +1648,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     /* Guide, tips och start- och slutpunkter */
     "tip.select.title": "Select and move",
     "tip.select.body":
-      "Click something to see and change it, and drag to move it. Shift-click selects several, a box dragged across the floor encloses, and double-clicking a machine selects the whole line — then everything moves in one drag. Drag the hall’s edge or corner to resize it.",
+      "Click something to see and change it, and drag to move it. Shift-click selects several, a box dragged across the floor encloses, and double-clicking a machine selects the whole line – then everything moves in one drag. Machines snap to each other's ports and edges; hold Alt to follow the grid only. Zones and objects are resized with the corner handles, roller conveyors with the handle at the end.",
     "tip.select.hint":
       "Click to select, shift-click for several, drag a box to enclose. Double-click a machine to select the whole line.",
     "tip.wall.title": "Draw wall",
@@ -1411,9 +1670,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tip.measure.body":
       "Drag between two points to see the distance. Release, optionally note what is measured, and choose Save dimension to keep it on the drawing. Shift locks it horizontal or vertical.",
     "tip.measure.hint":
-      "Drag between two points. When you release you can add a comment and choose Save dimension or Remove.",
+      "Drag between two points. Hold Shift for a straight dimension, horizontal or vertical. When you release you can add a comment and choose Save dimension or Remove.",
     "tip.zones.body":
-      "The machines' service and safety zones — areas that must be kept clear around each machine.",
+      "Shows the dashed areas around the machines: free space, service areas and safety zones that must be kept clear. A legend appears in the lower left corner of the plan.",
     "cad.hallResize.title": "Resize the hall",
     "cad.hallResize.body":
       "Drag the edge or corner. The size is shown while you drag, and everything can also be typed in exactly under Hall and zones.",
@@ -1566,6 +1825,265 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.underlay.fit": "Place in hall corner",
     "area.underlay.private":
       "The drawing is only stored in your browser. It is not included in the share link or the quote.",
+    "diag.titleShort": "Findings",
+    "diag.dragHint":
+      "Drag the header to move the list. Double-click to collapse it.",
+    "diag.resetPos": "Back to the corner",
+    "diag.collapse": "Collapse",
+    "diag.expand": "Expand",
+    "diag.errorsHead": "Errors – must be fixed ({count})",
+    "diag.warningsHead": "Warnings – should be reviewed ({count})",
+    "diag.infoHead": "Information ({count})",
+    "quote.pitsHint":
+      "Machines that sit recessed in the floor, such as lift tables and some conveyors, need a cast pit in the concrete. The number of pits affects the groundwork in the building.",
+    "legend.zones.title": "Machine zones",
+    "legend.zones.clearance": "Free space:",
+    "legend.zones.clearance.d":
+      "distance around the machine to be kept clear of other equipment.",
+    "legend.zones.service": "Service area:",
+    "legend.zones.service.d":
+      "room for maintenance, refilling and the operator.",
+    "legend.zones.safety": "Safety zone:",
+    "legend.zones.safety.d": "nobody may be here while the machine is running.",
+    "legend.zones.pit": "Pit:",
+    "legend.zones.pit.d": "the machine sits recessed in the floor.",
+    "legend.zones.toggle": "Hide the zones with G.",
+    "ai.prompt.shorter": "Optimise the layout to make it shorter",
+    "ai.prompt.warnings": "Why am I getting these warnings?",
+    "ai.prompt.otherSide": "What if the forklift comes from the other side?",
+    "ai.filePrompt.drawHall": "Draw the building from this drawing",
+    "ai.filePrompt.buildLine": "Build the line from this flow",
+    "ai.filePrompt.describe": "What do you see in the image?",
+    "ai.serverStatus": "The server responded with {status}.",
+    "ai.offline": "The network did not respond.",
+    "ai.unavailable":
+      "The assistant is temporarily unavailable. The tool works without it.",
+    "ai.placeholder": "Ask about placement, capacity or price…",
+    "ai.filePlaceholder": "What should I do with the file?",
+    "ai.variantCount": "{count} proposals",
+    "ai.title": "Assistant",
+    "ai.noApiKey": "No API key",
+    "ai.queued":
+      "Your files have been sent. You will be notified at the top left when the proposal is ready — keep drawing in the meantime.",
+    "ai.scaleUnverified":
+      "The scale is not confirmed: the assistant found no dimension on the drawing to scale from, so the building dimensions are a guess. Type in a known dimension and it will recalculate.",
+    "ai.noAnswer": "The assistant finished without writing an answer.",
+    "ai.noAnswerMaxRounds":
+      "The assistant finished without writing an answer — it hit the limit of {rounds} working rounds.",
+    "ai.noTools": "No tools were called.",
+    "ai.thinking": "Thinking…",
+    "ai.slowHint":
+      "Files take a while to read. Next time you can choose Build in the background and keep drawing in the meantime.",
+    "ai.attachLabel": "Attach drawing or image",
+    "ai.attachTitle":
+      "Attach a drawing of the building or an image of the flow (png, jpg, pdf)",
+    "ai.reading": "Reading…",
+    "ai.attach": "Attach",
+    "ai.backgroundTitle":
+      "The assistant works in the background and lets you know when the proposal is ready",
+    "ai.background": "Build in the background",
+    "ai.send": "Send",
+    "ai.previewing": "Previewing “{name}”. Click Preview again to go back.",
+    "ai.variant.unchanged": "Unchanged ({value})",
+    "ai.variant.length": "Length {diff}",
+    "ai.variant.capacity": "Capacity {diff}",
+    "ai.variant.issues": "Issues {before} → {after}",
+    "ai.variant.showing": "Showing",
+    "ai.variant.preview": "Preview",
+    "ai.variant.apply": "Use",
+    "ai.tool.get_machine_library": "machine library",
+    "ai.tool.get_current_layout": "layout check",
+    "ai.tool.add_machine": "adding machine",
+    "ai.tool.remove_machine": "removing machine",
+    "ai.tool.set_hall": "building dimensions",
+    "ai.tool.estimate_price": "price estimate",
+    "ai.tool.clear_line": "clearing the line",
+    "ai.tool.draw_hall": "drawing the building",
+    "ai.tool.propose_variant": "saving proposal",
+    "draftJob.offline":
+      "The network did not respond. Try again, or draw by hand for now.",
+    "draftJob.kicker": "Before you start",
+    "draftJob.title": "Do you have a drawing or a sketch?",
+    "draftJob.intro":
+      "Upload a drawing of the building or an image of the intended flow, and the assistant will build a proposal for you. It takes a few minutes and runs in the background — you can draw and add machines in the meantime, and you will be notified here in the tool when the proposal is ready.",
+    "draftJob.chooseLabel": "Choose drawing or image",
+    "draftJob.addMore": "Add more",
+    "draftJob.chooseFiles": "Choose files",
+    "draftJob.fileHint": "png, jpg or pdf · max {max} files",
+    "draftJob.noteLabel": "What should the plant do? (optional)",
+    "draftJob.notePlaceholder":
+      "E.g. 18 packages per hour, forklift stick laying, the building is 48 m long.",
+    "draftJob.scaleHint":
+      "Please include a known dimension. Without a scale a drawing cannot be measured, and the assistant will say so instead of guessing.",
+    "draftJob.send": "Send and start drawing",
+    "draftJob.skip": "No thanks — I'll draw it myself",
+    "draftJob.tool.get_machine_library": "read the machine library",
+    "draftJob.tool.get_current_layout": "checked the layout",
+    "draftJob.tool.add_machine": "added a machine",
+    "draftJob.tool.remove_machine": "removed a machine",
+    "draftJob.tool.set_hall": "set the building dimensions",
+    "draftJob.tool.clear_line": "cleared the line",
+    "draftJob.tool.draw_hall": "drew the building",
+    "draftJob.tool.estimate_price": "estimated the price",
+    "draftJob.tool.propose_variant": "saved a proposal",
+    "draftJob.building": "The assistant is building your proposal",
+    "draftJob.progress": "{step} for {since} · total {total}",
+    "draftJob.timeHint":
+      "The model thinks between steps — that is usually where the time goes. Admins can see the full time breakdown under Assistant.",
+    "draftJob.failed": "The proposal was not completed",
+    "draftJob.notFinishedSentence": "The assistant did not finish.",
+    "draftJob.ready": "Your proposal is ready",
+    "draftJob.notFinished": "The assistant did not finish",
+    "draftJob.scaleUnverified":
+      "The scale is not confirmed. The assistant found no dimension to scale the drawing from, so the building dimensions are a guess — measure on site before you go further.",
+    "draftJob.noProposal":
+      "No proposal was saved. The text above is what the assistant replied; below is what it did.",
+    "draftJob.apply": "Use the proposal",
+    "draftJob.dismiss": "Done — remove",
+    "draftJob.builtBy": "Built by {model}.",
+    "draftJob.builtByRounds": "Built by {model} in {rounds} rounds.",
+    "draftJob.undoHint": "You can undo with Ctrl+Z if you use a proposal.",
+    "draftJob.rounds": "{rounds} working rounds",
+    "draftJob.maxRounds": "hit the limit and did not finish",
+    "draftJob.noTools":
+      "No tools were called. The model probably never read the files.",
+    "draftJob.toolErrors":
+      "The errors above come from the tools, not the model: they show what it tried to do that did not work.",
+    "draftJob.summary.machines": "{count} machines",
+    "draftJob.summary.line": "line {length} m",
+    "draftJob.summary.hall": "building {length} × {width} m",
+    "draftJob.summary.walls": "{count} walls",
+    "draftJob.summary.doors": "{count} doors",
+    "history.copyPrompt": "Copy the history:",
+    "history.count": "{count} events",
+    "history.empty":
+      "Nothing has happened in the project yet. Everything you do from here ends up in the list: uploaded drawings, questions to the assistant, changes to the line.",
+    "history.hide": "Hide",
+    "history.show": "Show",
+    "history.copied": "Copied",
+    "history.copy": "Copy as text",
+    "history.confirmClear": "Yes, clear the history",
+    "history.clear": "Clear",
+    "history.storageNote":
+      "The history is stored in this browser and is included when you save the proposal.",
+    "machineImages.productPage": "Product page",
+    "machineImages.datasheet": "Datasheet",
+    "proposal.logIn": "Log in to save proposals.",
+    "proposal.fetchFailed": "Could not load your proposals.",
+    "proposal.serverStatus": "The server responded with {status}.",
+    "proposal.saved": "Saved.",
+    "proposal.savedTemporary":
+      "Saved on this server instance only. {reason} It will be lost on restart.",
+    "proposal.offline": "The network did not respond.",
+    "proposal.openFailed": "The proposal could not be opened.",
+    "proposal.saveAs": "Save this proposal as",
+    "proposal.saving": "Saving…",
+    "proposal.save": "Save",
+    "proposal.nameHint":
+      "Reference {reference}. If you save with a name that already exists, it is added as a new proposal — the name is a label, not a key.",
+    "proposal.empty": "No saved proposals yet.",
+    "proposal.open": "Open",
+    "share.loaded.title": "Shared configuration opened.",
+    "share.loaded.body":
+      "Reference {reference}. Changes you make here do not affect the sender's version — share a new link if you want to send them back.",
+    "share.loaded.previousDraft":
+      "Your previous draft is still there and can be restored.",
+    "share.unreadable.title": "The link could not be read.",
+    "share.unreadable.body":
+      "It was probably cut off along the way — email clients break long links. Ask the sender to send it again, preferably as a clickable link rather than as text.",
+    "share.outdated.title":
+      "The link contains a configuration that is no longer valid.",
+    "share.outdated.body":
+      "It was made in an older version of the configurator. Ask the sender to open their configuration and share a new link.",
+    "share.restore": "My previous draft",
+    "model.noModels":
+      "No machine models added yet – showing footprints. Run scripts/step-to-glb.mjs and point to the GLB in admin.",
+    "model.withModels": "{count} of {total} machines have a model.",
+    "model.mismatchRow":
+      "{machine}: the model is {model} m but the library says {library} m",
+    "model.missingTitle": "The model file could not be loaded",
+    "model.missingBody":
+      "The machine is drawn as its footprint for now. The most common cause is that the server lacks DATABASE_URL – uploaded models then live only in memory and disappear when the instance restarts.",
+    "model.mismatchTitle": "Model and dimensions differ",
+    "model.mismatchBody":
+      "The model is shown at its true size – it comes dimensionally correct from the STEP file, so it is the machine data that needs correcting. Upload the file again in admin and the dimensions are taken from there.",
+    "inspector.length": "Length, m",
+    "inspector.lengthLess": "Half a metre shorter",
+    "inspector.lengthMore": "Half a metre longer",
+    "inspector.lengthRange":
+      "Adjustable {min}–{max} m. You can also drag the handle in the plan.",
+    "cad.lengthHandle": "Drag to change the length",
+    "cad.snapHint":
+      "Machines snap to each other's ports and edges. Hold Alt to follow the grid only.",
+    "area.zones.draw": "Draw a zone",
+    "area.zones.drawing": "Drawing – click to stop",
+    "area.zones.drawHelp":
+      "Drag a box in the plan. The tool stays on with the same kind until you press Esc. Change a zone afterwards by dragging its corners.",
+    "cad.resizeHandle": "Drag the corner to resize",
+    "rule.capacityPending.t": "Capacity is compared once you have entered it",
+    "rule.capacityPending.d":
+      "The target is still the default {target} packages/h. Enter package and capacity in step 2 and the machines are compared against your own target.",
+    "rule.capacity.fixParam":
+      "Solution: set {param} to {target} in the machine's settings.",
+    "rule.capacity.fixParallel":
+      "Solution: {count} × {machine} side by side reach the target, or ask INKAB about a faster model.",
+    "rule.capacity.fixParamButton": "Set the rate to {target} packages/h",
+    "library.title": "Library",
+    "library.all": "All machines",
+    "library.objects": "Other objects",
+    "library.zones": "Zones",
+    "library.hide": "Hide the library",
+    "library.show": "Show the library",
+    "library.drawInPlan": "Drag a box in the plan",
+    "library.dragHint":
+      "Drag into the plan, or click to place it on free floor.",
+    "area.machines.inBar":
+      "The machine library ({count} machines) is in the menu at the top. Drag machines into the plan; here you set up the selected one.",
+    "category.infeed": "Infeed",
+    "category.stacking": "Stacking",
+    "category.stickers": "Sticker placing",
+    "category.transport": "Transport",
+    "category.processing": "Processing",
+    "category.finishing": "Finishing",
+    "category.outfeed": "Outfeed",
+    "category.control": "Control",
+    "tour.title": "Guided introduction",
+    "tour.button": "Guide",
+    "tour.restart": "Start the guided introduction again",
+    "tour.progress": "Guide · {n} of {total}",
+    "tour.skip": "Skip the guide",
+    "tour.back": "Back",
+    "tour.next": "Next",
+    "tour.finish": "Start drawing",
+    "tour.welcome.t": "Welcome to the INKAB layout configurator",
+    "tour.welcome.d":
+      "In a few minutes we show you where everything is. You can skip the guide and start it again with the Guide button in the top bar.",
+    "tour.steps.t": "Four steps",
+    "tour.steps.d":
+      "The building, package and capacity, the plant and the quote documents. Click a step to go there; a tick shows it is done.",
+    "tour.panel.t": "Settings for the step",
+    "tour.panel.d":
+      "The blue box at the top says what you do in this step. When you select a machine or an object, its settings appear here instead.",
+    "tour.library.t": "The library",
+    "tour.library.d":
+      "Machines, other objects and zones. Drag a machine into the plan, or click to place it on free floor. Sub-machines such as the sticker magazine are added automatically.",
+    "tour.canvas.t": "The plan",
+    "tour.canvas.d":
+      "Drag the machines where they belong; they snap to each other. Shift-click selects several, a box across the floor encloses, a double-click selects the whole line. Ctrl+Z undoes a whole drag.",
+    "tour.tools.t": "Tools",
+    "tour.tools.d":
+      "Draw walls, doors and zones, place columns and trucks, and measure distances. The shortcut is on each button; Esc returns to Select.",
+    "tour.objects.t": "Everything in the layout",
+    "tour.objects.d":
+      "A list of machines, walls, zones and objects. Click to select; a red circle is an error, a yellow triangle a warning.",
+    "tour.status.t": "Dimensions, capacity and findings",
+    "tour.status.d":
+      "The plant's dimensions and capacity. Errors (red) must be fixed, warnings (yellow) should be reviewed – click to see the list and suggested solutions.",
+    "tour.done.t": "Ready to start",
+    "tour.done.d":
+      "Begin with the building: the hall's dimensions, doors and whatever already stands there. Start the guide again any time with Guide in the top bar.",
+    "legend.zones.question": "What do the dashed areas mean?",
+    "app.loading": "Loading…",
   },
 
   de: {
@@ -1851,7 +2369,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Die Maße der Halle, Wände, Tore, Stützen und was bereits in der Halle steht. Alles, was beeinflusst, wo die neuen Maschinen stehen können.",
     "area.plant.title": "Die Anlage",
     "area.plant.why":
-      "Die Maschinen, die Sie wollen, und wo sie in der Halle stehen.",
+      "Ziehen Sie Maschinen aus der Bibliothek oben in die Halle und platzieren Sie sie. Maschinen rasten aneinander ein. Markieren Sie eine Maschine, um sie hier einzustellen.",
     "area.optional": "Optional",
     "area.optionalStep": "Optionaler Schritt",
     "area.stepOf": "Schritt {n} von {total}",
@@ -2017,7 +2535,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "quote.air": "Druckluft",
     "quote.none": "Keine",
     "quote.nonePlural": "Keine",
-    "quote.pits": "Gruben",
+    "quote.pits": "Gruben im Boden",
     "quote.pitCount": "{count} Stk.",
     "quote.clearHeight": "Lichte Deckenhöhe",
     "quote.hall": "Halle",
@@ -2173,7 +2691,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     /* Guide, tips och start- och slutpunkter */
     "tip.select.title": "Auswählen und verschieben",
     "tip.select.body":
-      "Klicken Sie auf etwas, um es zu sehen und zu ändern, und ziehen Sie es zum Verschieben. Umschalt-Klick wählt mehrere aus, ein über den Boden gezogenes Rechteck rahmt ein, und ein Doppelklick auf eine Maschine wählt die ganze Linie aus — dann bewegt sich alles mit einem Zug. Ziehen Sie an Kante oder Ecke der Halle, um die Fläche zu ändern.",
+      "Klicken Sie etwas an, um es zu sehen und zu ändern, und ziehen Sie, um es zu verschieben. Umschalt-Klick markiert mehrere, ein über den Boden gezogenes Rechteck umschließt, und ein Doppelklick auf eine Maschine markiert die ganze Linie – dann bewegt sich alles mit einem Zug. Maschinen rasten an Anschlüssen und Kanten ein; Alt gedrückt halten, um nur dem Raster zu folgen. Zonen und Objekte ändern Sie mit den Eckgriffen, Rollenbahnen mit dem Griff am Ende.",
     "tip.select.hint":
       "Klicken zum Auswählen, Umschalt-Klick für mehrere, Rechteck ziehen zum Einrahmen. Doppelklick auf eine Maschine wählt die ganze Linie aus.",
     "tip.wall.title": "Wand zeichnen",
@@ -2195,9 +2713,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tip.measure.body":
       "Ziehen Sie zwischen zwei Punkten, um den Abstand zu sehen. Loslassen, optional notieren, was gemessen wird, und Maß speichern wählen, dann bleibt es in der Zeichnung. Umschalt fixiert waagerecht oder senkrecht.",
     "tip.measure.hint":
-      "Zwischen zwei Punkten ziehen. Nach dem Loslassen können Sie einen Kommentar eingeben und Maß speichern oder Entfernen wählen.",
+      "Zwischen zwei Punkten ziehen. Mit gedrückter Umschalttaste wird das Maß gerade, waagrecht oder senkrecht. Nach dem Loslassen können Sie einen Kommentar schreiben und Maß speichern oder Entfernen wählen.",
     "tip.zones.body":
-      "Service- und Sicherheitszonen der Maschinen — Flächen, die um jede Maschine frei bleiben müssen.",
+      "Zeigt die gestrichelten Flächen um die Maschinen: Freiraum, Serviceflächen und Schutzzonen, die frei bleiben müssen. Eine Legende erscheint unten links im Plan.",
     "cad.hallResize.title": "Hallenfläche ändern",
     "cad.hallResize.body":
       "Ziehen Sie an Kante oder Ecke. Das Maß wird beim Ziehen angezeigt und kann unter Halle und Zonen auch exakt eingegeben werden.",
@@ -2352,5 +2870,268 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.underlay.fit": "In die Hallenecke legen",
     "area.underlay.private":
       "Die Zeichnung wird nur in Ihrem Browser gespeichert. Sie ist weder im Freigabelink noch im Angebot enthalten.",
+    "diag.titleShort": "Beanstandungen",
+    "diag.dragHint":
+      "Am Titel ziehen, um die Liste zu verschieben. Doppelklick klappt sie ein.",
+    "diag.resetPos": "Zurück in die Ecke",
+    "diag.collapse": "Einklappen",
+    "diag.expand": "Ausklappen",
+    "diag.errorsHead": "Fehler – müssen behoben werden ({count})",
+    "diag.warningsHead": "Warnungen – sollten geprüft werden ({count})",
+    "diag.infoHead": "Information ({count})",
+    "quote.pitsHint":
+      "Maschinen, die im Boden versenkt stehen, etwa Hubtische und manche Förderer, brauchen eine gegossene Grube im Beton. Die Anzahl der Gruben bestimmt die Bodenarbeiten in der Halle.",
+    "legend.zones.title": "Maschinenzonen",
+    "legend.zones.clearance": "Freiraum:",
+    "legend.zones.clearance.d":
+      "Abstand um die Maschine, der von anderer Ausrüstung frei bleiben muss.",
+    "legend.zones.service": "Servicefläche:",
+    "legend.zones.service.d": "Platz für Wartung, Befüllung und Bediener.",
+    "legend.zones.safety": "Schutzzone:",
+    "legend.zones.safety.d":
+      "Während des Betriebs darf sich hier niemand aufhalten.",
+    "legend.zones.pit": "Grube:",
+    "legend.zones.pit.d": "Die Maschine steht versenkt im Boden.",
+    "legend.zones.toggle": "Zonen mit G ausblenden.",
+    "ai.prompt.shorter": "Layout optimieren, damit sie kürzer wird",
+    "ai.prompt.warnings": "Warum bekomme ich diese Warnungen?",
+    "ai.prompt.otherSide":
+      "Was passiert, wenn der Stapler von der anderen Seite kommt?",
+    "ai.filePrompt.drawHall": "Halle nach dieser Zeichnung anlegen",
+    "ai.filePrompt.buildLine": "Linie nach diesem Ablauf aufbauen",
+    "ai.filePrompt.describe": "Was siehst du auf dem Bild?",
+    "ai.serverStatus": "Der Server antwortete mit {status}.",
+    "ai.offline": "Das Netzwerk hat nicht geantwortet.",
+    "ai.unavailable":
+      "Der Assistent ist vorübergehend nicht verfügbar. Das Werkzeug funktioniert auch ohne ihn.",
+    "ai.placeholder": "Fragen zu Aufstellung, Kapazität oder Preis…",
+    "ai.filePlaceholder": "Was soll ich mit der Datei machen?",
+    "ai.variantCount": "{count} Vorschläge",
+    "ai.title": "Assistent",
+    "ai.noApiKey": "Kein API-Schlüssel",
+    "ai.queued":
+      "Die Unterlagen sind übermittelt. Oben links erscheint eine Meldung, sobald der Vorschlag steht — zeichne in der Zwischenzeit weiter.",
+    "ai.scaleUnverified":
+      "Der Maßstab ist nicht belegt: Der Assistent hat auf der Zeichnung kein Maß zum Skalieren gefunden, die Hallenmaße sind also geschätzt. Gib ein bekanntes Maß ein, dann rechnet er neu.",
+    "ai.noAnswer": "Der Assistent hat ohne Antwort aufgehört.",
+    "ai.noAnswerMaxRounds":
+      "Der Assistent hat ohne Antwort aufgehört — er hat die Grenze von {rounds} Arbeitsrunden erreicht.",
+    "ai.noTools": "Es wurden keine Werkzeuge aufgerufen.",
+    "ai.thinking": "Denkt nach…",
+    "ai.slowHint":
+      "Unterlagen zu lesen dauert. Beim nächsten Mal kannst du Im Hintergrund erstellen wählen und währenddessen weiterzeichnen.",
+    "ai.attachLabel": "Zeichnung oder Bild anhängen",
+    "ai.attachTitle":
+      "Hallenzeichnung oder Bild des Ablaufs anhängen (png, jpg, pdf)",
+    "ai.reading": "Wird gelesen…",
+    "ai.attach": "Anhängen",
+    "ai.backgroundTitle":
+      "Der Assistent arbeitet im Hintergrund und meldet sich, wenn der Vorschlag steht",
+    "ai.background": "Im Hintergrund erstellen",
+    "ai.send": "Senden",
+    "ai.previewing":
+      "Vorschau von „{name}“. Klicke erneut auf Vorschau, um zurückzugehen.",
+    "ai.variant.unchanged": "Unverändert ({value})",
+    "ai.variant.length": "Länge {diff}",
+    "ai.variant.capacity": "Kapazität {diff}",
+    "ai.variant.issues": "Hinweise {before} → {after}",
+    "ai.variant.showing": "Angezeigt",
+    "ai.variant.preview": "Vorschau",
+    "ai.variant.apply": "Übernehmen",
+    "ai.tool.get_machine_library": "Maschinenbibliothek",
+    "ai.tool.get_current_layout": "Layoutprüfung",
+    "ai.tool.add_machine": "fügt Maschine hinzu",
+    "ai.tool.remove_machine": "entfernt Maschine",
+    "ai.tool.set_hall": "Hallenmaße",
+    "ai.tool.estimate_price": "Preisberechnung",
+    "ai.tool.clear_line": "leert die Linie",
+    "ai.tool.draw_hall": "zeichnet die Halle",
+    "ai.tool.propose_variant": "speichert Vorschlag",
+    "draftJob.offline":
+      "Das Netzwerk hat nicht geantwortet. Versuche es erneut oder zeichne vorerst von Hand.",
+    "draftJob.kicker": "Bevor du beginnst",
+    "draftJob.title": "Hast du eine Zeichnung oder Skizze?",
+    "draftJob.intro":
+      "Lade eine Hallenzeichnung oder ein Bild des geplanten Ablaufs hoch, dann erstellt der Assistent einen Vorschlag für dich. Das dauert einige Minuten und läuft im Hintergrund — du kannst währenddessen zeichnen und Maschinen hinzufügen und bekommst hier im Werkzeug Bescheid, sobald der Vorschlag steht.",
+    "draftJob.chooseLabel": "Zeichnung oder Bild wählen",
+    "draftJob.addMore": "Weitere hinzufügen",
+    "draftJob.chooseFiles": "Dateien wählen",
+    "draftJob.fileHint": "png, jpg oder pdf · max. {max} Dateien",
+    "draftJob.noteLabel": "Was soll die Anlage leisten? (optional)",
+    "draftJob.notePlaceholder":
+      "Z. B. 18 Pakete pro Stunde, Stapelleistenlegen per Stapler, die Halle ist 48 m lang.",
+    "draftJob.scaleHint":
+      "Gib gern ein bekanntes Maß an. Ohne Maßstab lässt sich eine Zeichnung nicht messen, und der Assistent sagt das, statt zu raten.",
+    "draftJob.send": "Absenden und loszeichnen",
+    "draftJob.skip": "Nein danke — ich zeichne selbst",
+    "draftJob.tool.get_machine_library": "Maschinenbibliothek gelesen",
+    "draftJob.tool.get_current_layout": "Layout geprüft",
+    "draftJob.tool.add_machine": "Maschine hinzugefügt",
+    "draftJob.tool.remove_machine": "Maschine entfernt",
+    "draftJob.tool.set_hall": "Hallenmaße festgelegt",
+    "draftJob.tool.clear_line": "Linie geleert",
+    "draftJob.tool.draw_hall": "Halle gezeichnet",
+    "draftJob.tool.estimate_price": "Preis berechnet",
+    "draftJob.tool.propose_variant": "Vorschlag gespeichert",
+    "draftJob.building": "Der Assistent erstellt deinen Vorschlag",
+    "draftJob.progress": "{step} seit {since} · insgesamt {total}",
+    "draftJob.timeHint":
+      "Das Modell denkt zwischen den Schritten nach — dort vergeht meist die Zeit. Admins sehen die vollständige Zeitaufteilung unter Assistent.",
+    "draftJob.failed": "Der Vorschlag wurde nicht fertig",
+    "draftJob.notFinishedSentence": "Der Assistent ist nicht fertig geworden.",
+    "draftJob.ready": "Dein Vorschlag ist fertig",
+    "draftJob.notFinished": "Der Assistent ist nicht fertig geworden",
+    "draftJob.scaleUnverified":
+      "Der Maßstab ist nicht belegt. Der Assistent hat kein Maß zum Skalieren der Zeichnung gefunden, die Hallenmaße sind also geschätzt — miss vor Ort nach, bevor du weitermachst.",
+    "draftJob.noProposal":
+      "Es wurde kein Vorschlag gespeichert. Oben steht die Antwort des Assistenten, unten, was er getan hat.",
+    "draftJob.apply": "Vorschlag übernehmen",
+    "draftJob.dismiss": "Fertig — entfernen",
+    "draftJob.builtBy": "Erstellt von {model}.",
+    "draftJob.builtByRounds": "Erstellt von {model} in {rounds} Runden.",
+    "draftJob.undoHint":
+      "Wenn du einen Vorschlag übernimmst, kannst du ihn mit Strg+Z rückgängig machen.",
+    "draftJob.rounds": "{rounds} Arbeitsrunden",
+    "draftJob.maxRounds": "Grenze erreicht und nicht fertig geworden",
+    "draftJob.noTools":
+      "Es wurden keine Werkzeuge aufgerufen. Das Modell hat die Unterlagen vermutlich nie gelesen.",
+    "draftJob.toolErrors":
+      "Die Fehler oben stammen von den Werkzeugen, nicht vom Modell: Sie zeigen, was es versucht hat und was nicht ging.",
+    "draftJob.summary.machines": "{count} Maschinen",
+    "draftJob.summary.line": "Linie {length} m",
+    "draftJob.summary.hall": "Halle {length} × {width} m",
+    "draftJob.summary.walls": "{count} Wände",
+    "draftJob.summary.doors": "{count} Tore",
+    "history.copyPrompt": "Verlauf kopieren:",
+    "history.count": "{count} Ereignisse",
+    "history.empty":
+      "Im Projekt ist noch nichts passiert. Alles, was du ab jetzt tust, landet in der Liste: hochgeladene Zeichnungen, Fragen an den Assistenten, Änderungen an der Linie.",
+    "history.hide": "Ausblenden",
+    "history.show": "Anzeigen",
+    "history.copied": "Kopiert",
+    "history.copy": "Als Text kopieren",
+    "history.confirmClear": "Ja, Verlauf leeren",
+    "history.clear": "Leeren",
+    "history.storageNote":
+      "Der Verlauf liegt in diesem Browser und wird beim Speichern des Vorschlags mitgespeichert.",
+    "machineImages.productPage": "Produktseite",
+    "machineImages.datasheet": "Datenblatt",
+    "proposal.logIn": "Melde dich an, um Vorschläge zu speichern.",
+    "proposal.fetchFailed": "Deine Vorschläge konnten nicht geladen werden.",
+    "proposal.serverStatus": "Der Server antwortete mit {status}.",
+    "proposal.saved": "Gespeichert.",
+    "proposal.savedTemporary":
+      "Nur auf dieser Serverinstanz gespeichert. {reason} Bei einem Neustart geht es verloren.",
+    "proposal.offline": "Das Netzwerk hat nicht geantwortet.",
+    "proposal.openFailed": "Der Vorschlag konnte nicht geöffnet werden.",
+    "proposal.saveAs": "Diesen Vorschlag speichern als",
+    "proposal.saving": "Wird gespeichert…",
+    "proposal.save": "Speichern",
+    "proposal.nameHint":
+      "Unterlage {reference}. Speicherst du unter einem bereits vorhandenen Namen, wird ein neuer Vorschlag angelegt — der Name ist eine Bezeichnung, kein Schlüssel.",
+    "proposal.empty": "Noch keine gespeicherten Vorschläge.",
+    "proposal.open": "Öffnen",
+    "share.loaded.title": "Geteilte Konfiguration geöffnet.",
+    "share.loaded.body":
+      "Unterlage {reference}. Änderungen, die du hier machst, betreffen nicht die Version des Absenders — teile einen neuen Link, wenn du sie zurückschicken willst.",
+    "share.loaded.previousDraft":
+      "Dein vorheriger Entwurf ist noch da und lässt sich wiederherstellen.",
+    "share.unreadable.title": "Der Link konnte nicht gelesen werden.",
+    "share.unreadable.body":
+      "Er wurde vermutlich unterwegs abgeschnitten — E-Mail-Programme brechen lange Links um. Bitte den Absender, ihn noch einmal zu schicken, am besten als anklickbaren Link statt als Text.",
+    "share.outdated.title":
+      "Der Link enthält eine Konfiguration, die nicht mehr gültig ist.",
+    "share.outdated.body":
+      "Sie wurde mit einer älteren Version des Konfigurators erstellt. Bitte den Absender, seine Konfiguration zu öffnen und einen neuen Link zu teilen.",
+    "share.restore": "Mein vorheriger Entwurf",
+    "model.noModels":
+      "Noch keine Maschinenmodelle hinterlegt – Grundflächen werden gezeigt. scripts/step-to-glb.mjs ausführen und die GLB-Datei im Admin angeben.",
+    "model.withModels": "{count} von {total} Maschinen haben ein Modell.",
+    "model.mismatchRow":
+      "{machine}: Das Modell misst {model} m, die Bibliothek nennt {library} m",
+    "model.missingTitle": "Die Modelldatei konnte nicht geladen werden",
+    "model.missingBody":
+      "Die Maschine wird solange als Grundfläche gezeichnet. Meist fehlt dem Server DATABASE_URL – hochgeladene Modelle liegen dann nur im Speicher und verschwinden beim Neustart der Instanz.",
+    "model.mismatchTitle": "Modell und Maße weichen ab",
+    "model.mismatchBody":
+      "Das Modell wird in seiner wirklichen Größe gezeigt – es ist aus der STEP-Datei maßhaltig, also müssen die Maschinendaten korrigiert werden. Laden Sie die Datei im Admin erneut hoch, dann werden die Maße daraus übernommen.",
+    "inspector.length": "Länge, m",
+    "inspector.lengthLess": "Einen halben Meter kürzer",
+    "inspector.lengthMore": "Einen halben Meter länger",
+    "inspector.lengthRange":
+      "Einstellbar {min}–{max} m. Sie können auch am Griff im Plan ziehen.",
+    "cad.lengthHandle": "Ziehen, um die Länge zu ändern",
+    "cad.snapHint":
+      "Maschinen rasten an Anschlüssen und Kanten der anderen ein. Alt gedrückt halten, um nur dem Raster zu folgen.",
+    "area.zones.draw": "Zone zeichnen",
+    "area.zones.drawing": "Zeichnen – zum Beenden klicken",
+    "area.zones.drawHelp":
+      "Ziehen Sie ein Rechteck im Plan. Das Werkzeug bleibt mit derselben Art aktiv, bis Sie Esc drücken. Eine Zone ändern Sie später durch Ziehen an den Ecken.",
+    "cad.resizeHandle": "An der Ecke ziehen, um die Größe zu ändern",
+    "rule.capacityPending.t":
+      "Die Leistung wird verglichen, sobald Sie sie angegeben haben",
+    "rule.capacityPending.d":
+      "Das Ziel steht noch auf der Vorgabe von {target} Paketen/h. Geben Sie Paket und Leistung in Schritt 2 an, dann werden die Maschinen mit Ihrem eigenen Ziel verglichen.",
+    "rule.capacity.fixParam":
+      "Lösung: {param} in den Maschineneinstellungen auf {target} stellen.",
+    "rule.capacity.fixParallel":
+      "Lösung: {count} × {machine} nebeneinander erreichen das Ziel, oder fragen Sie INKAB nach einem schnelleren Modell.",
+    "rule.capacity.fixParamButton": "Takt auf {target} Pakete/h stellen",
+    "library.title": "Bibliothek",
+    "library.all": "Alle Maschinen",
+    "library.objects": "Weitere Objekte",
+    "library.zones": "Zonen",
+    "library.hide": "Bibliothek ausblenden",
+    "library.show": "Bibliothek einblenden",
+    "library.drawInPlan": "Rechteck im Plan ziehen",
+    "library.dragHint":
+      "In den Plan ziehen oder klicken, um sie auf freie Fläche zu legen.",
+    "area.machines.inBar":
+      "Die Maschinenbibliothek ({count} Maschinen) finden Sie im Menü oben. Ziehen Sie Maschinen in den Plan; hier stellen Sie die markierte ein.",
+    "category.infeed": "Einlauf",
+    "category.stacking": "Paketbildung",
+    "category.stickers": "Stapellattenleger",
+    "category.transport": "Transport",
+    "category.processing": "Bearbeitung",
+    "category.finishing": "Finish",
+    "category.outfeed": "Auslauf",
+    "category.control": "Steuerung",
+    "tour.title": "Geführte Einführung",
+    "tour.button": "Anleitung",
+    "tour.restart": "Die geführte Einführung erneut starten",
+    "tour.progress": "Anleitung · {n} von {total}",
+    "tour.skip": "Anleitung überspringen",
+    "tour.back": "Zurück",
+    "tour.next": "Weiter",
+    "tour.finish": "Loslegen",
+    "tour.welcome.t": "Willkommen beim INKAB-Layoutkonfigurator",
+    "tour.welcome.d":
+      "In wenigen Minuten zeigen wir Ihnen, wo alles ist. Sie können die Anleitung überspringen und mit der Schaltfläche Anleitung oben erneut starten.",
+    "tour.steps.t": "Vier Schritte",
+    "tour.steps.d":
+      "Die Halle, Paket und Leistung, die Anlage und die Angebotsunterlage. Klicken Sie auf einen Schritt, um dorthin zu gehen; ein Haken zeigt, dass er erledigt ist.",
+    "tour.panel.t": "Einstellungen für den Schritt",
+    "tour.panel.d":
+      "Der blaue Kasten oben sagt, was Sie in diesem Schritt tun. Wenn Sie eine Maschine oder ein Objekt markieren, erscheinen hier stattdessen deren Einstellungen.",
+    "tour.library.t": "Die Bibliothek",
+    "tour.library.d":
+      "Maschinen, weitere Objekte und Zonen. Ziehen Sie eine Maschine in den Plan oder klicken Sie, um sie auf freie Fläche zu legen. Zugehörige Maschinen wie das Lattenmagazin kommen automatisch mit.",
+    "tour.canvas.t": "Der Plan",
+    "tour.canvas.d":
+      "Ziehen Sie die Maschinen an ihren Platz; sie rasten aneinander ein. Umschalt-Klick markiert mehrere, ein Rechteck über den Boden umschließt, ein Doppelklick markiert die ganze Linie. Strg+Z macht einen ganzen Zug rückgängig.",
+    "tour.tools.t": "Werkzeuge",
+    "tour.tools.d":
+      "Wände, Tore und Zonen zeichnen, Stützen und Stapler aufstellen und Abstände messen. Das Tastenkürzel steht auf jeder Schaltfläche; Esc führt zurück zu Markieren.",
+    "tour.objects.t": "Alles im Layout",
+    "tour.objects.d":
+      "Eine Liste der Maschinen, Wände, Zonen und Objekte. Zum Markieren klicken; ein roter Kreis ist ein Fehler, ein gelbes Dreieck eine Warnung.",
+    "tour.status.t": "Maße, Leistung und Beanstandungen",
+    "tour.status.d":
+      "Maße und Leistung der Anlage. Fehler (rot) müssen behoben, Warnungen (gelb) geprüft werden – klicken Sie, um die Liste und Lösungsvorschläge zu sehen.",
+    "tour.done.t": "Bereit zum Start",
+    "tour.done.d":
+      "Beginnen Sie mit der Halle: Maße, Tore und was bereits dort steht. Die Anleitung starten Sie jederzeit erneut über Anleitung in der oberen Leiste.",
+    "legend.zones.question": "Was bedeuten die gestrichelten Flächen?",
+    "app.loading": "Wird geladen…",
   },
 };

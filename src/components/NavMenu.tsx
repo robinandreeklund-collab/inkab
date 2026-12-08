@@ -73,7 +73,7 @@ export function NavMenu() {
   };
 
   return (
-    <nav className="scroll-thin flex h-full w-[248px] flex-none flex-col overflow-y-auto border-r border-divider bg-white">
+    <nav data-tour="steps" className="scroll-thin flex h-full w-[248px] flex-none flex-col overflow-y-auto border-r border-divider bg-white">
       <div className="border-b border-divider px-3 py-3">
         <div className="kicker">{t("nav.title")}</div>
         <div className="text-sm">

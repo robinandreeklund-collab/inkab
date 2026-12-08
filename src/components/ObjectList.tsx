@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n";
 import { zoneDef } from "@/lib/zones";
 import { objectDef } from "@/lib/objects";
 import { drawnLook } from "@/lib/drawnStyle";
-import { cx } from "./ui";
+import { SeverityIcon, cx } from "./ui";
 
 /**
  * Allt som står i layouten, i en lista bredvid ritningen.
@@ -117,6 +117,7 @@ export function ObjectList() {
 
   return (
     <section
+      data-tour="objects"
       aria-label={t("list.title")}
       className="flex min-h-0 flex-1 flex-col border-t border-divider"
     >
@@ -192,16 +193,14 @@ export function ObjectList() {
                           </span>
                           {row.worst ? (
                             <span
-                              className={cx(
-                                "h-2 w-2 flex-none rounded-full",
-                                row.worst === "error" ? "bg-danger" : "bg-warn",
-                              )}
                               title={t(
                                 row.worst === "error"
                                   ? "list.hasError"
                                   : "list.hasWarning",
                               )}
-                            />
+                            >
+                              <SeverityIcon severity={row.worst} size={11} />
+                            </span>
                           ) : null}
                         </button>
                       </li>

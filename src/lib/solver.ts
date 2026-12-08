@@ -169,12 +169,17 @@ export function effectiveMachine(
    * Kontrollen låg förut i solvern, som valde ut vilken maskin längden
    * gällde. Längden är maskinens egen nu, så kontrollen hör hemma här.
    */
-  if (
-    machine.parametricLength &&
-    overrideLengthMm != null &&
-    !hasVariants &&
-    !machine.model
-  ) {
+  /*
+   * Ändrat efter granskningen: en maskin med steglös längd, som rullbanan,
+   * får den längd kunden ställt in även när den har en modell eller
+   * utföranden. Rullbanan byggs i sektioner om högst sex meter, och
+   * modellvyn ritar den nu som sektioner av den uppmätta modellen i stället
+   * för att töja en enda (se tileSections i ModelView). Kundens längd är ett
+   * aktivt val och går före utförandet; väljer kunden ett utförande igen
+   * nollställs längden (setVariant).
+   */
+  void hasVariants;
+  if (machine.parametricLength && overrideLengthMm != null) {
     lengthMm = Math.min(
       machine.parametricLength.maxMm,
       Math.max(machine.parametricLength.minMm, Math.round(overrideLengthMm)),

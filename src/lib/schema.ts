@@ -94,6 +94,7 @@ export const configurationSchema = z.object({
       packageHeightMm: bounded(PRODUCT_LIMITS.packageHeightMm),
       packageWeightKg: bounded(PRODUCT_LIMITS.packageWeightKg),
       targetPackagesPerHour: bounded(PRODUCT_LIMITS.targetPackagesPerHour),
+      confirmed: z.boolean().optional(),
     })
     .refine((p) => p.packageWidthMinMm <= p.packageWidthMaxMm, {
       message: "Minsta virkesbredd får inte överstiga den största.",

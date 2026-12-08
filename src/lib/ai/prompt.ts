@@ -87,7 +87,7 @@ R-203  Ett hjälpobjekt — pulpet eller ströfacksmagasin — står i truckgata
 R-204  Trucken måste passera maskinerna för att nå ströfacksmagasinet.
 R-205  Ingen truckgata eller hämtzon är inritad.
 R-207  Truckgatan når ingen av hallens portar.
-R-301  En maskins kapacitet understiger linjens målkapacitet.
+R-301  En maskins kapacitet understiger linjens målkapacitet. Bara en notis tills kunden angett paket och kapacitet; varningen föreslår en lösning.
 R-302  Paketets mått ligger utanför vad maskinen klarar.
 R-303  Paketet är tyngre än maskinen klarar.
 R-304  En port täcker inte hela virkesbreddsintervallet.

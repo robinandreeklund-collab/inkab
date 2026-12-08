@@ -1,6 +1,7 @@
 "use client";
 
 import { useConfigStore } from "@/store/useConfigStore";
+import { useT } from "@/lib/i18n";
 import type { Machine, ParameterValue } from "@/lib/types";
 
 /**
@@ -18,12 +19,13 @@ export function MachineParameters({
   values: Record<string, ParameterValue> | undefined;
 }) {
   const setParameter = useConfigStore((s) => s.setParameter);
+  const t = useT();
   const parameters = machine.parameters ?? [];
   if (parameters.length === 0) return null;
 
   return (
     <div className="mt-4">
-      <div className="kicker mb-2">Inställningar</div>
+      <div className="kicker mb-2">{t("inspector.settings")}</div>
       <div className="space-y-3">
         {parameters.map((parameter) => {
           const raw = values?.[parameter.id];

@@ -23,6 +23,7 @@ import { zoneDef } from "@/lib/zones";
 import { objectOf } from "@/lib/objects";
 import { drawnLook, drawnPath } from "@/lib/drawnStyle";
 import { idsInBox, selectionBox } from "@/lib/selection";
+import { snapMove, type SnapGuide } from "@/lib/machineSnap";
 import { DIR_VEC, transformDir } from "@/lib/geometry";
 import { HALL_LIMITS } from "@/lib/limits";
 import {
@@ -122,6 +123,7 @@ export function CadView() {
     update,
     addDimension,
     updateDimension,
+    setLength,
   } = useConfigStore();
 
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -129,6 +131,7 @@ export function CadView() {
   const [draft, setDraft] = useState<Draft>(null);
   const [measure, setMeasure] = useState<Measure>(null);
   const [marquee, setMarquee] = useState<Marquee>(null);
+  const [guides, setGuides] = useState<SnapGuide[]>([]);
   /** Ett sparat mått vars ände dras, innan det sparas om. */
   const [editing, setEditing] = useState<Dimension | null>(null);
 
@@ -296,19 +299,148 @@ export function CadView() {
     // Hela draget är ett steg att ångra, hur många rörelser det än blir.
     beginGesture();
 
+    /*
+     * Det som dras och det det kan snäppa mot, i lägena när draget började.
+     * Se lib/machineSnap: port mot port, sedan kanter och mittlinjer, annars
+     * rastret. Alt släpper snäppningen och ger bara rastret.
+     */
+    const movingIds = new Set(group ? selectedIds : [placement.instanceId]);
+    const moving = layout.placements.filter((p) => movingIds.has(p.instanceId));
+    const others = layout.placements.filter((p) => !movingIds.has(p.instanceId));
+    const threshold = strokeUnit * 10;
+
     const move = (e: PointerEvent) => {
       const now = at(e);
+      const raw = { x: now.x - start.x, y: now.y - start.y };
+      const { delta, guides } = e.altKey
+        ? snapMove([], [], raw, 0, snap, origin)
+        : snapMove(moving, others, raw, threshold, snap, origin);
+      setGuides(guides);
       if (group) {
-        // Gruppen flyttas så att maskinen man håller i snappar till rastret.
-        moveSelection({
-          x: snap(origin.x + (now.x - start.x)) - origin.x,
-          y: snap(origin.y + (now.y - start.y)) - origin.y,
-        });
+        moveSelection(delta);
         return;
       }
       moveMachine(placement.instanceId, {
-        x: snap(origin.x + (now.x - start.x)),
-        y: snap(origin.y + (now.y - start.y)),
+        x: origin.x + delta.x,
+        y: origin.y + delta.y,
+      });
+    };
+    const up = () => {
+      setFrozen(null);
+      setGuides([]);
+      endGesture();
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  /* ── Längdhandtag ─────────────────────────────────────────────────────── */
+  /*
+   * En maskin med steglös längd, som rullbanan, dras ut eller in i änden.
+   * Den andra änden står kvar. Längden följer maskinens egen längdriktning,
+   * hur den än är vriden, och snäpps till en decimeter.
+   */
+  const startLength = (placement: Placement, event: React.PointerEvent) => {
+    event.stopPropagation();
+    const range = placement.machine.parametricLength;
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!range || !ctm) return;
+    const inverse = ctm.inverse();
+    const at = (e: { clientX: number; clientY: number }): Vec2 => {
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse);
+      return { x: p.x, y: p.y };
+    };
+    const dir = lengthDir(placement.rotation);
+    const b = placement.bbox;
+    // Den fasta änden: sidan mot längdriktningen.
+    const fixed =
+      dir.x > 0 ? b.x : dir.x < 0 ? b.x + b.l : dir.y > 0 ? b.y : b.y + b.w;
+    const id = placement.instanceId;
+    setFrozen(contentBox);
+    beginGesture();
+    const move = (e: PointerEvent) => {
+      const p = at(e);
+      const reach = dir.x !== 0 ? (p.x - fixed) * dir.x : (p.y - fixed) * dir.y;
+      const mm = Math.min(
+        range.maxMm,
+        Math.max(range.minMm, Math.round(reach / 100) * 100),
+      );
+      setLength(id, mm);
+      // Håll den fasta änden kvar där den stod.
+      const now = useConfigStore
+        .getState()
+        .layout.placements.find((q) => q.instanceId === id);
+      const item = useConfigStore
+        .getState()
+        .config.line.find((i) => i.instanceId === id);
+      if (!now || !item) return;
+      const nb = now.bbox;
+      const nowFixed =
+        dir.x > 0 ? nb.x : dir.x < 0 ? nb.x + nb.l : dir.y > 0 ? nb.y : nb.y + nb.w;
+      const shift = fixed - nowFixed;
+      if (Math.abs(shift) < 1) return;
+      const base = item.pos ?? { x: nb.x, y: nb.y };
+      moveMachine(
+        id,
+        dir.x !== 0
+          ? { x: base.x + shift, y: base.y }
+          : { x: base.x, y: base.y + shift },
+      );
+    };
+    const up = () => {
+      setFrozen(null);
+      endGesture();
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  /* ── Hörnhandtag på ritade objekt ────────────────────────────────────── */
+  /*
+   * En zon, vägg eller ett objekt ändras i efterhand genom att dra i ett
+   * hörn. Det motsatta hörnet står kvar. Förut gick storleken bara att
+   * skriva in i inspektorn, eller så fick man rita om ytan.
+   */
+  const startResize = (
+    object: DrawnObject,
+    corner: "nw" | "ne" | "se" | "sw",
+    event: React.PointerEvent,
+  ) => {
+    event.stopPropagation();
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!ctm) return;
+    const inverse = ctm.inverse();
+    const at = (e: { clientX: number; clientY: number }): Vec2 => {
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse);
+      return { x: p.x, y: p.y };
+    };
+    const fixed = {
+      x: corner === "nw" || corner === "sw" ? object.x + object.l : object.x,
+      y: corner === "nw" || corner === "ne" ? object.y + object.w : object.y,
+    };
+    const MIN = 200;
+    setFrozen(contentBox);
+    setHover(null);
+    beginGesture();
+    const move = (e: PointerEvent) => {
+      const p = at(e);
+      const x = snap(p.x);
+      const y = snap(p.y);
+      const x0 = Math.min(x, fixed.x);
+      const x1 = Math.max(x, fixed.x);
+      const y0 = Math.min(y, fixed.y);
+      const y1 = Math.max(y, fixed.y);
+      updateDrawn(object.id, {
+        x: x1 - x0 < MIN ? (x < fixed.x ? fixed.x - MIN : fixed.x) : x0,
+        y: y1 - y0 < MIN ? (y < fixed.y ? fixed.y - MIN : fixed.y) : y0,
+        l: Math.max(MIN, x1 - x0),
+        w: Math.max(MIN, y1 - y0),
       });
     };
     const up = () => {
@@ -690,8 +822,8 @@ export function CadView() {
   const selectedSet = new Set(selectedIds);
   const strokeFor = (p: Placement) => {
     if (selectedSet.has(p.instanceId)) return "#5980a6";
-    if (errorIds.has(p.instanceId)) return "#9f1239";
-    if (warnIds.has(p.instanceId)) return "#b45309";
+    if (errorIds.has(p.instanceId)) return "#c8102e";
+    if (warnIds.has(p.instanceId)) return "#d18b00";
     return "#1d1f20";
   };
   const labelFor = (p: Placement) =>
@@ -887,6 +1019,41 @@ export function CadView() {
           <MarqueeBox marquee={marquee} strokeUnit={strokeUnit} />
         ) : null}
 
+        {guides.length > 0 ? (
+          <SnapGuides guides={guides} strokeUnit={strokeUnit} />
+        ) : null}
+
+        {tool === "select" && selectedIds.length <= 1
+          ? drawn
+              .filter((d) => d.id === selectedId && d.kind !== "door")
+              .map((d) => (
+                <ResizeHandles
+                  key={d.id}
+                  object={d}
+                  strokeUnit={strokeUnit}
+                  title={t("cad.resizeHandle")}
+                  onDown={(corner, e) => startResize(d, corner, e)}
+                />
+              ))
+          : null}
+
+        {tool === "select" && selectedIds.length <= 1
+          ? layout.placements
+              .filter(
+                (p) =>
+                  p.instanceId === selectedId && p.machine.parametricLength,
+              )
+              .map((p) => (
+                <LengthHandle
+                  key={p.instanceId}
+                  placement={p}
+                  strokeUnit={strokeUnit}
+                  title={t("cad.lengthHandle")}
+                  onDown={(e) => startLength(p, e)}
+                />
+              ))
+          : null}
+
         {draft ? <DraftShape draft={draft} strokeUnit={strokeUnit} /> : null}
 
         {clearance ? (
@@ -966,6 +1133,12 @@ export function CadView() {
         />
       ) : null}
 
+      {guides.length > 0 ? (
+        <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 border border-[#d0247a] bg-white px-3 py-1.5 text-xs shadow-sm">
+          {t("cad.snapHint")}
+        </div>
+      ) : null}
+
       {tool !== "select" ? (
         <div className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 border border-accent bg-white px-3 py-1.5 text-xs shadow-sm">
           <span className="kicker text-accent">{toolHelp(t, tool).title}</span>
@@ -974,6 +1147,12 @@ export function CadView() {
             Esc
           </kbd>
         </div>
+      ) : null}
+
+      {showZones && layout.placements.length > 0 ? (
+        <ZoneLegend
+          types={[...new Set(layout.placements.flatMap((p) => p.zones.map((z) => z.type)))]}
+        />
       ) : null}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between p-2">
@@ -1108,6 +1287,8 @@ function Plan2D({
           strokeOpacity={dragging ? 1 : 0.9}
         />
       </g>
+
+      <OriginMark hallBox={hallBox} strokeUnit={strokeUnit} />
 
       <text
         x={hallBox.x}
@@ -1416,19 +1597,23 @@ function DiagnosticBadges({
               y={y - height / 2}
               width={width}
               height={height}
-              rx={height / 2}
-              fill={isError ? "#9f1239" : "#b45309"}
+              /* Fel: röd, rund. Varning: gul, kantig. Formen skiljer dem
+                 åt också för den som inte ser färgen. */
+              rx={isError ? height / 2 : strokeUnit}
+              fill={isError ? "#c8102e" : "#f2a900"}
+              stroke={isError ? "none" : "#b45309"}
+              strokeWidth={strokeUnit * 0.8}
             />
             <text
               x={p.x}
               y={y + strokeUnit * 3 * k}
               textAnchor="middle"
               fontSize={strokeUnit * 8.5 * k}
-              fill="#ffffff"
+              fill={isError ? "#ffffff" : "#1d1f20"}
               className="num"
               pointerEvents="none"
             >
-              {d.code}
+              {isError ? "✕" : "!"} {d.code}
             </text>
           </g>
         );
@@ -2245,6 +2430,277 @@ function MachineLabel({
       >
         {label}
       </text>
+    </g>
+  );
+}
+
+/**
+ * Vad de streckade ytorna runt maskinerna betyder. Testarna förstod inte
+ * dem; nu står förklaringen i hörnet så länge maskinzonerna visas.
+ */
+function ZoneLegend({ types }: { types: string[] }) {
+  const t = useT();
+  // Ihopfälld från början, så att den inte täcker hallens hörn; rubriken
+  // frågar det testarna undrade. Läget sparas.
+  const [open, setOpenState] = useState(false);
+  useEffect(() => {
+    try {
+      setOpenState(localStorage.getItem("inkab.zoneLegend.v1") === "open");
+    } catch {
+      /* inget sparat */
+    }
+  }, []);
+  const setOpen = (f: (o: boolean) => boolean) =>
+    setOpenState((o) => {
+      const next = f(o);
+      try {
+        localStorage.setItem("inkab.zoneLegend.v1", next ? "open" : "closed");
+      } catch {
+        /* privat läge */
+      }
+      return next;
+    });
+  const rows: { type: string; swatch: React.ReactNode }[] = [
+    {
+      type: "clearance",
+      swatch: (
+        <rect x="1" y="1" width="22" height="12" fill="none" stroke="#5980a6" strokeOpacity="0.7" strokeDasharray="3 2" />
+      ),
+    },
+    {
+      type: "service",
+      swatch: (
+        <rect x="1" y="1" width="22" height="12" fill="url(#legendHatch)" stroke="#5980a6" strokeOpacity="0.7" strokeDasharray="3 2" />
+      ),
+    },
+    {
+      type: "safety",
+      swatch: (
+        <rect x="1" y="1" width="22" height="12" fill="none" stroke="#b45309" strokeOpacity="0.8" strokeDasharray="3 2" />
+      ),
+    },
+    {
+      type: "pit",
+      swatch: (
+        <rect x="1" y="1" width="22" height="12" fill="none" stroke="#5980a6" strokeOpacity="0.7" strokeDasharray="3 2" />
+      ),
+    },
+  ].filter((r) => types.includes(r.type));
+  if (rows.length === 0) return null;
+  return (
+    <div className="absolute bottom-12 left-2 z-10 max-w-[300px] border border-divider bg-white/95 text-[11px] shadow-sm">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-2 py-1 text-left"
+      >
+        <span className="flex items-center gap-1.5">
+          <svg width="18" height="10" aria-hidden>
+            <rect x="1" y="1" width="16" height="8" fill="none" stroke="#5980a6" strokeDasharray="3 2" />
+          </svg>
+          <span>{t(open ? "legend.zones.title" : "legend.zones.question")}</span>
+        </span>
+        <span className="text-muted">{open ? "▾" : "▸"}</span>
+      </button>
+      {open ? (
+        <div className="space-y-1.5 border-t border-divider px-2 py-1.5">
+          <svg width="0" height="0" className="absolute">
+            <defs>
+              <pattern id="legendHatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="4" stroke="#5980a6" strokeOpacity="0.5" strokeWidth="1" />
+              </pattern>
+            </defs>
+          </svg>
+          {rows.map((r) => (
+            <div key={r.type} className="flex items-start gap-2">
+              <svg width="24" height="14" className="mt-0.5 flex-none" aria-hidden>
+                {r.swatch}
+              </svg>
+              <span className="leading-snug">
+                <strong className="font-medium">{t(`legend.zones.${r.type}`)}</strong>{" "}
+                <span className="text-muted">{t(`legend.zones.${r.type}.d`)}</span>
+              </span>
+            </div>
+          ))}
+          <p className="text-muted">{t("legend.zones.toggle")}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Fabriksnollan: nedre vänstra hörnet, med X åt höger och Y uppåt. Alla
+ * positioner som visas och skrivs in räknas härifrån (se lib/coords).
+ */
+function OriginMark({ hallBox, strokeUnit }: { hallBox: Box; strokeUnit: number }) {
+  const u = strokeUnit;
+  const o = { x: hallBox.x, y: hallBox.y + hallBox.w };
+  const len = u * 60;
+  const head = u * 7;
+  const color = "#1d2d3d";
+  return (
+    <g pointerEvents="none" aria-label="0,0">
+      <line x1={o.x} y1={o.y} x2={o.x + len} y2={o.y} stroke={color} strokeWidth={u * 1.6} />
+      <path
+        d={`M${o.x + len + head} ${o.y}L${o.x + len} ${o.y - head * 0.6}L${o.x + len} ${o.y + head * 0.6}Z`}
+        fill={color}
+      />
+      <line x1={o.x} y1={o.y} x2={o.x} y2={o.y - len} stroke={color} strokeWidth={u * 1.6} />
+      <path
+        d={`M${o.x} ${o.y - len - head}L${o.x - head * 0.6} ${o.y - len}L${o.x + head * 0.6} ${o.y - len}Z`}
+        fill={color}
+      />
+      <circle cx={o.x} cy={o.y} r={u * 4} fill="#ffffff" stroke={color} strokeWidth={u * 1.6} />
+      <circle cx={o.x} cy={o.y} r={u * 1.6} fill={color} />
+      <text x={o.x + len + head * 1.6} y={o.y + u * 3} fontSize={u * 10} fill={color} className="num">
+        X
+      </text>
+      <text x={o.x - u * 3} y={o.y - len - head * 1.8} fontSize={u * 10} fill={color} className="num">
+        Y
+      </text>
+      <text x={o.x - u * 6} y={o.y + u * 14} fontSize={u * 9} fill={color} textAnchor="end" className="num">
+        0,0
+      </text>
+    </g>
+  );
+}
+
+/** Hjälplinjerna och portmarkeringen medan en maskin snäpper fast. */
+function SnapGuides({ guides, strokeUnit }: { guides: SnapGuide[]; strokeUnit: number }) {
+  const u = strokeUnit;
+  return (
+    <g pointerEvents="none">
+      {guides.map((g, i) =>
+        g.kind === "line" ? (
+          <line
+            key={i}
+            x1={g.from.x}
+            y1={g.from.y}
+            x2={g.to.x}
+            y2={g.to.y}
+            stroke="#d0247a"
+            strokeWidth={u * 1.2}
+            strokeDasharray={`${u * 5} ${u * 3}`}
+          />
+        ) : (
+          <g key={i}>
+            <circle cx={g.at.x} cy={g.at.y} r={u * 9} fill="#d0247a" fillOpacity="0.15" stroke="#d0247a" strokeWidth={u * 1.5} />
+            <circle cx={g.at.x} cy={g.at.y} r={u * 2.5} fill="#d0247a" />
+          </g>
+        ),
+      )}
+    </g>
+  );
+}
+
+/** Maskinens längdriktning i planen. +90° är medurs, y nedåt. */
+function lengthDir(rotation: number): Vec2 {
+  const r = ((rotation % 360) + 360) % 360;
+  if (r === 90) return { x: 0, y: 1 };
+  if (r === 180) return { x: -1, y: 0 };
+  if (r === 270) return { x: 0, y: -1 };
+  return { x: 1, y: 0 };
+}
+
+/** Handtaget i maskinens bortre ände som drar ut längden. */
+function LengthHandle({
+  placement,
+  strokeUnit,
+  title,
+  onDown,
+}: {
+  placement: Placement;
+  strokeUnit: number;
+  title: string;
+  onDown: (e: React.PointerEvent) => void;
+}) {
+  const u = strokeUnit;
+  const b = placement.bbox;
+  const d = lengthDir(placement.rotation);
+  /*
+   * Mitt på änden, utom när änden är högerkanten: där sitter vrid- och
+   * spegelhandtagen, och då flyttas längdhandtaget ned förbi dem.
+   */
+  const at = {
+    x: d.x > 0 ? b.x + b.l : d.x < 0 ? b.x : b.x + b.l / 2,
+    y:
+      d.y > 0
+        ? b.y + b.w
+        : d.y < 0
+          ? b.y
+          : d.x > 0
+            ? Math.max(b.y + b.w / 2, b.y + u * 38)
+            : b.y + b.w / 2,
+  };
+  const size = u * 12;
+  const arrow = u * 9;
+  return (
+    <g
+      onPointerDown={onDown}
+      style={{ cursor: d.x !== 0 ? "ew-resize" : "ns-resize" }}
+    >
+      <title>{title}</title>
+      <rect
+        x={at.x - size / 2}
+        y={at.y - size / 2}
+        width={size}
+        height={size}
+        fill="#ffffff"
+        stroke="#5980a6"
+        strokeWidth={u * 1.8}
+      />
+      <path
+        d={
+          d.x !== 0
+            ? `M${at.x - arrow * 0.35} ${at.y}h${arrow * 0.7}M${at.x - arrow * 0.35} ${at.y}l${arrow * 0.2} ${-arrow * 0.2}M${at.x - arrow * 0.35} ${at.y}l${arrow * 0.2} ${arrow * 0.2}M${at.x + arrow * 0.35} ${at.y}l${-arrow * 0.2} ${-arrow * 0.2}M${at.x + arrow * 0.35} ${at.y}l${-arrow * 0.2} ${arrow * 0.2}`
+            : `M${at.x} ${at.y - arrow * 0.35}v${arrow * 0.7}M${at.x} ${at.y - arrow * 0.35}l${-arrow * 0.2} ${arrow * 0.2}M${at.x} ${at.y - arrow * 0.35}l${arrow * 0.2} ${arrow * 0.2}M${at.x} ${at.y + arrow * 0.35}l${-arrow * 0.2} ${-arrow * 0.2}M${at.x} ${at.y + arrow * 0.35}l${arrow * 0.2} ${-arrow * 0.2}`
+        }
+        stroke="#5980a6"
+        strokeWidth={u * 1.3}
+        fill="none"
+      />
+    </g>
+  );
+}
+
+/** Fyra hörnhandtag på det markerade ritade objektet. */
+function ResizeHandles({
+  object,
+  strokeUnit,
+  title,
+  onDown,
+}: {
+  object: DrawnObject;
+  strokeUnit: number;
+  title: string;
+  onDown: (corner: "nw" | "ne" | "se" | "sw", e: React.PointerEvent) => void;
+}) {
+  const size = strokeUnit * 10;
+  const corners = [
+    { id: "nw", x: object.x, y: object.y, cursor: "nwse-resize" },
+    { id: "ne", x: object.x + object.l, y: object.y, cursor: "nesw-resize" },
+    { id: "se", x: object.x + object.l, y: object.y + object.w, cursor: "nwse-resize" },
+    { id: "sw", x: object.x, y: object.y + object.w, cursor: "nesw-resize" },
+  ] as const;
+  return (
+    <g>
+      {corners.map((c) => (
+        <rect
+          key={c.id}
+          x={c.x - size / 2}
+          y={c.y - size / 2}
+          width={size}
+          height={size}
+          fill="#ffffff"
+          stroke="#5980a6"
+          strokeWidth={strokeUnit * 1.8}
+          style={{ cursor: c.cursor }}
+          onPointerDown={(e) => onDown(c.id, e)}
+        >
+          <title>{title}</title>
+        </rect>
+      ))}
     </g>
   );
 }

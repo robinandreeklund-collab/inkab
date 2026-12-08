@@ -732,8 +732,11 @@ export function ModelView() {
         setMissing([]);
         setStatus(
           withModel === 0
-            ? "Inga maskinmodeller inlagda ännu — visar fotavtryck. Kör scripts/step-to-glb.mjs och peka ut GLB:n i admin."
-            : `${withModel} av ${result.placements.length} maskiner har modell.`,
+            ? tRef.current("model.noModels")
+            : tRef.current("model.withModels", {
+                count: withModel,
+                total: result.placements.length,
+              }),
         );
 
         for (const placement of result.placements) {
@@ -766,7 +769,11 @@ export function ModelView() {
               oriented.rotation.set(euler.x, euler.y, 0, euler.order);
 
               const clone = new THREE.Group();
-              clone.add(oriented);
+              clone.add(
+                placement.machine.parametricLength
+                  ? tileSections(THREE, oriented, placement.size.lengthMm)
+                  : oriented,
+              );
               clone.rotation.y = -(placement.rotation * Math.PI) / 180;
               if (placement.mirrored !== !!placement.machine.model?.flipped) {
                 clone.scale.z *= -1;
@@ -781,9 +788,11 @@ export function ModelView() {
                     placement.size.widthMm * 0.05);
               if (fit && off) {
                 found.push(
-                  `${placement.machine.name}: modellen är ${meters(fit.modelLengthMm)} × ` +
-                    `${meters(fit.modelWidthMm)} m men biblioteket säger ` +
-                    `${meters(placement.size.lengthMm)} × ${meters(placement.size.widthMm)} m`,
+                  tRef.current("model.mismatchRow", {
+                    machine: placement.machine.name,
+                    model: `${meters(fit.modelLengthMm)} × ${meters(fit.modelWidthMm)}`,
+                    library: `${meters(placement.size.lengthMm)} × ${meters(placement.size.widthMm)}`,
+                  }),
                 );
                 if (mine === generation) setMismatches([...found]);
               }
@@ -1031,7 +1040,7 @@ export function ModelView() {
       {missing.length > 0 ? (
         <div className="absolute left-2 top-2 max-w-md border border-danger bg-white/95 p-2">
           <div className="kicker mb-1 text-danger">
-            Modellfilen gick inte att hämta
+            {t("model.missingTitle")}
           </div>
           <ul className="space-y-0.5">
             {missing.map((name, i) => (
@@ -1041,16 +1050,13 @@ export function ModelView() {
             ))}
           </ul>
           <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            Maskinen ritas som sitt fotavtryck så länge. Vanligaste orsaken är
-            att servern saknar <code className="num">DATABASE_URL</code> — då
-            ligger uppladdade modeller bara i minnet och försvinner när
-            instansen startar om.
+            {t("model.missingBody")}
           </p>
         </div>
       ) : mismatches.length > 0 ? (
         <div className="absolute left-2 top-2 max-w-md border border-warn bg-white/95 p-2">
           <div className="kicker mb-1 text-warn">
-            Modell och mått skiljer sig
+            {t("model.mismatchTitle")}
           </div>
           <ul className="space-y-0.5">
             {mismatches.map((m, i) => (
@@ -1060,9 +1066,7 @@ export function ModelView() {
             ))}
           </ul>
           <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            Modellen visas i sin verkliga storlek — den är måttriktig ur
-            STEP-filen, så det är maskindatan som behöver rättas. Ladda upp
-            filen igen i admin, så tas måtten därifrån.
+            {t("model.mismatchBody")}
           </p>
         </div>
       ) : null}
@@ -1237,6 +1241,37 @@ function alignToFootprint(
     modelLengthMm: Math.round((along ? size.x : size.z) * 1000),
     modelWidthMm: Math.round((along ? size.z : size.x) * 1000),
   };
+}
+
+/**
+ * En maskin med steglös längd byggd av sektioner.
+ *
+ * Rullbanan levereras i sektioner om högst sex meter. Att töja en uppmätt
+ * modell till kundens längd gav jätterullar; i stället läggs modellen ut i
+ * så många sektioner som behövs, var och en nära sin verkliga längd.
+ */
+function tileSections(
+  THREE: typeof import("three"),
+  oriented: import("three").Object3D,
+  lengthMm: number,
+): import("three").Object3D {
+  oriented.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(oriented);
+  const section = box.max.x - box.min.x;
+  const total = lengthMm / 1000;
+  if (section < 1e-3 || Math.abs(section - total) <= total * 0.05)
+    return oriented;
+  const n = Math.max(1, Math.round(total / section));
+  const scale = total / (n * section);
+  const group = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const piece = new THREE.Group();
+    piece.add(i === 0 ? oriented : oriented.clone(true));
+    piece.scale.x = scale;
+    piece.position.x = i * section * scale;
+    group.add(piece);
+  }
+  return group;
 }
 
 /** Fotavtryck som låda, för maskiner utan modell. */
@@ -1558,8 +1593,9 @@ function buildDimensions(
   );
 
   /* Metertal längs hallens vänstra kant, så att djupet går att läsa av. */
-  for (let z = 10; z <= W - 1; z += 10) {
-    add(dimLabel(THREE, String(z), 0.7, "#8e949c"), -1.2, 0.06, z);
+  // Räknat från nedre vänstra hörnet, som i planen (se lib/coords).
+  for (let k = 10; k <= W - 1; k += 10) {
+    add(dimLabel(THREE, String(k), 0.7, "#8e949c"), -1.2, 0.06, W - k);
   }
 
   const b = result.bounds;

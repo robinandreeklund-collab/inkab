@@ -2,6 +2,7 @@
 
 import { useConfigStore } from "@/store/useConfigStore";
 import { Button } from "./ui";
+import { useT } from "@/lib/i18n";
 
 /**
  * Vad som hände med delningslänken.
@@ -15,6 +16,7 @@ export function ShareNotice() {
   const notice = useConfigStore((s) => s.shareNotice);
   const dismiss = useConfigStore((s) => s.dismissShareNotice);
   const restore = useConfigStore((s) => s.restorePreviousDraft);
+  const t = useT();
 
   if (!notice) return null;
 
@@ -31,26 +33,21 @@ export function ShareNotice() {
         <div className="flex-1 text-[13px] leading-relaxed">
           {notice.kind === "loaded" ? (
             <>
-              <strong>Delad konfiguration öppnad.</strong> Underlag{" "}
-              <span className="num">{notice.reference}</span>. Ändringar du gör här påverkar
-              inte avsändarens version — dela en ny länk om du vill skicka tillbaka dem.
+              <strong>{t("share.loaded.title")}</strong>{" "}
+              {withReference(t("share.loaded.body"), notice.reference)}
               {notice.hadLocalDraft ? (
                 <span className="block text-muted">
-                  Ditt tidigare utkast finns kvar och går att hämta tillbaka.
+                  {t("share.loaded.previousDraft")}
                 </span>
               ) : null}
             </>
           ) : notice.kind === "unreadable" ? (
             <>
-              <strong>Länken gick inte att läsa.</strong> Den är troligen avhuggen på vägen —
-              e-postklienter bryter långa länkar. Be avsändaren skicka den igen, gärna som
-              klickbar länk och inte som text.
+              <strong>{t("share.unreadable.title")}</strong> {t("share.unreadable.body")}
             </>
           ) : (
             <>
-              <strong>Länken innehåller en konfiguration som inte gäller längre.</strong> Den
-              är gjord i en äldre version av konfiguratorn. Be avsändaren öppna sin
-              konfiguration och dela en ny länk.
+              <strong>{t("share.outdated.title")}</strong> {t("share.outdated.body")}
             </>
           )}
         </div>
@@ -58,14 +55,26 @@ export function ShareNotice() {
         <div className="flex shrink-0 gap-1">
           {notice.kind === "loaded" && notice.hadLocalDraft ? (
             <Button size="sm" onClick={() => restore()}>
-              Mitt tidigare utkast
+              {t("share.restore")}
             </Button>
           ) : null}
-          <Button size="sm" variant="ghost" onClick={dismiss} aria-label="Stäng">
-            Stäng
+          <Button size="sm" variant="ghost" onClick={dismiss} aria-label={t("dialog.close")}>
+            {t("dialog.close")}
           </Button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Sätter in underlagsnumret där texten har {reference}, i siffertypsnittet. */
+function withReference(text: string, reference: string) {
+  const [before, after = ""] = text.split("{reference}");
+  return (
+    <>
+      {before}
+      <span className="num">{reference}</span>
+      {after}
+    </>
   );
 }

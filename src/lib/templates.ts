@@ -1,4 +1,5 @@
 import { translate } from "./i18n/translate";
+import { DEFAULT_PRODUCT } from "./product";
 import { solveLayout, suggestTruckZone } from "./solver";
 import { BUILTIN_LIBRARY, type MachineLibrary } from "./library";
 import {
@@ -33,14 +34,7 @@ export const DEFAULT_HALL: Hall = {
  * Utgångsvärden hämtade ur katalogen: truckströ är 800–1150 mm långa, vilket
  * spänner paketets bredd, och tillåtna pakethöjder är 300–1200 mm.
  */
-export const DEFAULT_PRODUCT: Product = {
-  packageLengthMm: 5400,
-  packageWidthMinMm: 800,
-  packageWidthMaxMm: 1150,
-  packageHeightMm: 1100,
-  packageWeightKg: 1800,
-  targetPackagesPerHour: 18,
-};
+export { DEFAULT_PRODUCT };
 
 function base(projectName: string, machineIds: string[]): Configuration {
   return {

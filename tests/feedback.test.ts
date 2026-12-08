@@ -196,8 +196,10 @@ describe("maskinlängd ur paketlängd", () => {
   });
 
   it("väljer det kortaste utförande som rymmer paketet", () => {
+    // Utan steglös längd: då väljs bland utförandena.
     const machine = {
       ...rullbana,
+      parametricLength: undefined,
       variants: [
         { id: "v3", name: "3 m", footprint: { lengthMm: 3000, widthMm: 1800, heightMm: 700 } },
         { id: "v6", name: "6 m", footprint: { lengthMm: 6000, widthMm: 1800, heightMm: 700 } },
@@ -206,6 +208,13 @@ describe("maskinlängd ur paketlängd", () => {
     };
     expect(fitToPackage(machine, { packageLengthMm: 4800 })).toEqual({ variantId: "v6" });
     expect(fitToPackage(machine, { packageLengthMm: 2400 })).toEqual({ variantId: "v3" });
+  });
+
+  it("en rullbana med steglös längd får exakt den längd paketet kräver", () => {
+    expect(fitToPackage(rullbana, { packageLengthMm: 5400 })).toEqual({ lengthMm: 5900 });
+    expect(fitToPackage(rullbana, { packageLengthMm: 100 })).toEqual({
+      lengthMm: rullbana.parametricLength!.minMm,
+    });
   });
 
   it("varnar när banan är för kort för paketet (R-305)", () => {
@@ -232,5 +241,101 @@ describe("maskinlängd ur paketlängd", () => {
     expect(computeLayout(config, library).diagnostics.some((d) => d.code === "R-305")).toBe(true);
     short.variantId = "v12";
     expect(computeLayout(config, library).diagnostics.some((d) => d.code === "R-305")).toBe(false);
+  });
+});
+
+describe("granskningen, andra omgången", () => {
+  it("läggaren får sitt ströfacksmagasin direkt, i samma ångra-steg", async () => {
+    const { BUILTIN_LIBRARY: lib } = await import("@/lib/library");
+    const needer = lib.machines.find((m) => m.requires?.length)!;
+    const store = useConfigStore.getState();
+    store.load(emptyConfig(), { resetHistory: true });
+    useConfigStore.setState({ library: lib });
+    useConfigStore.getState().addMachine(needer.id);
+    const state = useConfigStore.getState();
+    const ids = state.config.line.map((i) => i.machineId);
+    expect(ids).toContain(needer.id);
+    for (const req of needer.requires!) expect(ids).toContain(req);
+    expect(state.past).toHaveLength(1);
+    expect(state.layout.diagnostics.some((d) => d.code === "R-501")).toBe(false);
+    // Magasinet står intill läggaren, inte ovanpå.
+    const [a, b] = state.layout.placements;
+    expect(
+      a.bbox.x < b.bbox.x + b.bbox.l &&
+        b.bbox.x < a.bbox.x + a.bbox.l &&
+        a.bbox.y < b.bbox.y + b.bbox.w &&
+        b.bbox.y < a.bbox.y + a.bbox.w,
+    ).toBe(false);
+  });
+
+  it("varnar inte för kapaciteten förrän kunden angett den", () => {
+    const config = templateConfig("strolinje");
+    // Ett ändrat mål räknas som angivet: då är det varningar.
+    config.product.targetPackagesPerHour = 200;
+    const given = computeLayout(config).diagnostics.filter((d) => d.code === "R-301");
+    config.product.targetPackagesPerHour = 18;
+    const lib = makeLibrary(
+      BUILTIN_LIBRARY.machines.map((m) =>
+        m.capacity.packagesPerHour > 0
+          ? { ...m, capacity: { ...m.capacity, packagesPerHour: 10 } }
+          : m,
+      ),
+    );
+    const pending = computeLayout(config, lib).diagnostics.filter((d) => d.code === "R-301");
+    expect(pending).toHaveLength(1);
+    expect(pending[0].severity).toBe("info");
+    config.product.confirmed = true;
+    const warned = computeLayout(config, lib).diagnostics.filter((d) => d.code === "R-301");
+    expect(warned.length).toBeGreaterThan(0);
+    expect(warned.every((d) => d.severity === "warning")).toBe(true);
+    expect(given.every((d) => d.severity === "warning")).toBe(true);
+  });
+
+  it("snäpper port mot port, och kant mot kant", async () => {
+    const { snapMove } = await import("@/lib/machineSnap");
+    const config = twoInLine();
+    const layout = computeLayout(config);
+    const [a, b] = layout.placements;
+    const grid = (v: number) => Math.round(v / 250) * 250;
+    // Dra b nästan fram till a:s utgång: den fastnar.
+    const out = a.ports.find((p) => p.role === "out");
+    const inn = b.ports.find((p) => p.role === "in");
+    if (out && inn) {
+      const exact = { x: out.pos.x - inn.pos.x, y: out.pos.y - inn.pos.y };
+      const r = snapMove([b], [a], { x: exact.x + 60, y: exact.y - 40 }, 200, grid, b.origin);
+      expect(r.delta).toEqual(exact);
+      expect(r.guides[0].kind).toBe("port");
+    }
+    // Långt ifrån allt: rastret.
+    const far = snapMove([b], [a], { x: 3130, y: 20070 }, 200, grid, b.origin);
+    expect(far.guides).toHaveLength(0);
+    // Nära a:s överkant i y: linjeras.
+    const near = snapMove([b], [a], { x: 0, y: a.bbox.y - b.bbox.y + 90 }, 200, grid, b.origin);
+    expect(b.bbox.y + near.delta.y).toBe(a.bbox.y);
+  });
+
+  it("visar positioner från hallens nedre vänstra hörn", async () => {
+    const { displayY, storedY } = await import("@/lib/coords");
+    expect(displayY({ y: 0, w: 2000 }, 20000)).toBe(18000);
+    expect(displayY({ y: 18000, w: 2000 }, 20000)).toBe(0);
+    expect(storedY(displayY({ y: 1234, w: 500 }, 20000), 500, 20000)).toBe(1234);
+  });
+
+  it("ett utförande nollställer kundens egen längd", () => {
+    const config = twoInLine();
+    config.line[0].lengthMm = 9000;
+    useConfigStore.getState().load(config, { resetHistory: true });
+    useConfigStore.setState({ library: BUILTIN_LIBRARY });
+    const id = config.line[0].instanceId;
+    useConfigStore.getState().setVariant(id, "x");
+    expect(useConfigStore.getState().config.line[0].lengthMm).toBeUndefined();
+  });
+
+  it("delmaskinen hamnar bredvid sin huvudmaskin", async () => {
+    const { besideAnchor } = await import("@/lib/companions");
+    const anchor = { x: 5000, y: 5000, l: 6000, w: 3000 };
+    const p = besideAnchor(anchor, { l: 4000, w: 2000 }, [anchor], { lengthMm: 40000, widthMm: 20000 });
+    expect(p.y).toBeGreaterThanOrEqual(anchor.y + anchor.w);
+    expect(p.x + 4000).toBe(anchor.x + anchor.l);
   });
 });

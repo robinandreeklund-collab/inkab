@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useConfigStore } from "@/store/useConfigStore";
 import { quoteReference } from "@/lib/quote";
 import { Button } from "./ui";
+import { useT } from "@/lib/i18n";
 import type { Configuration } from "@/lib/types";
 
 /**
@@ -32,6 +33,7 @@ export function ProposalDialog({
 }) {
   const { config, load, log, setLog, note: writeLog, proposalId, setProposalId } =
     useConfigStore();
+  const t = useT();
   const [items, setItems] = useState<Item[]>([]);
   const [name, setName] = useState(config.projectName);
   const [busy, setBusy] = useState(false);
@@ -42,16 +44,16 @@ export function ProposalDialog({
     try {
       const response = await fetch("/api/proposals");
       if (response.status === 401) {
-        setError("Logga in för att spara förslag.");
+        setError(t("proposal.logIn"));
         return;
       }
       const body = (await response.json()) as { proposals: Item[] };
       setItems(body.proposals ?? []);
       setError(null);
     } catch {
-      setError("Kunde inte hämta dina förslag.");
+      setError(t("proposal.fetchFailed"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     refresh();
@@ -82,7 +84,7 @@ export function ProposalDialog({
       );
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) {
-        setError(body?.error ?? `Servern svarade ${response.status}.`);
+        setError(body?.error ?? t("proposal.serverStatus", { status: response.status }));
         return;
       }
       if (body.id && !proposalId) setProposalId(body.id);
@@ -92,12 +94,12 @@ export function ProposalDialog({
       );
       setNote(
         body.persisted
-          ? "Sparat."
-          : `Sparat för den här serverinstansen. ${body.reason ?? ""} Det försvinner vid omstart.`,
+          ? t("proposal.saved")
+          : t("proposal.savedTemporary", { reason: body.reason ?? "" }),
       );
       refresh();
     } catch {
-      setError("Nätverket svarade inte.");
+      setError(t("proposal.offline"));
     } finally {
       setBusy(false);
     }
@@ -107,7 +109,7 @@ export function ProposalDialog({
     const response = await fetch(`/api/proposals?id=${encodeURIComponent(id)}`);
     const body = await response.json().catch(() => null);
     if (!response.ok || !body?.proposal) {
-      setError("Förslaget gick inte att öppna.");
+      setError(t("proposal.openFailed"));
       return;
     }
     load(body.proposal.config as Configuration, {
@@ -130,8 +132,8 @@ export function ProposalDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
       <div className="w-full max-w-lg border border-divider bg-white p-4 text-ink shadow-xl">
         <div className="mb-3 flex items-center gap-2">
-          <h2 className="kicker">Mina förslag</h2>
-          <button onClick={onClose} className="ml-auto text-muted hover:text-ink" aria-label="Stäng">
+          <h2 className="kicker">{t("top.myProposals")}</h2>
+          <button onClick={onClose} className="ml-auto text-muted hover:text-ink" aria-label={t("dialog.close")}>
             ×
           </button>
         </div>
@@ -145,7 +147,7 @@ export function ProposalDialog({
 
         <div className="mb-4 flex items-end gap-2">
           <label className="flex-1">
-            <span className="kicker mb-1 block">Spara det här förslaget som</span>
+            <span className="kicker mb-1 block">{t("proposal.saveAs")}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -153,18 +155,16 @@ export function ProposalDialog({
             />
           </label>
           <Button variant="primary" disabled={busy || !name.trim()} onClick={save}>
-            {busy ? "Sparar…" : "Spara"}
+            {busy ? t("proposal.saving") : t("proposal.save")}
           </Button>
         </div>
         <p className="mb-4 text-[11px] leading-relaxed text-muted">
-          Underlag <span className="num">{quoteReference(config)}</span>. Sparar du med ett namn
-          som redan finns läggs det till som ett nytt förslag — namnet är en etikett, inte en
-          nyckel.
+          {withReference(t("proposal.nameHint"), quoteReference(config))}
         </p>
 
         {items.length === 0 ? (
           <p className="border border-dashed border-divider px-3 py-4 text-xs text-muted">
-            Inga sparade förslag än.
+            {t("proposal.empty")}
           </p>
         ) : (
           <ul className="scroll-thin max-h-64 overflow-y-auto text-sm">
@@ -177,12 +177,12 @@ export function ProposalDialog({
                   </div>
                 </div>
                 <Button size="sm" onClick={() => open(item.id)}>
-                  Öppna
+                  {t("proposal.open")}
                 </Button>
                 <button
                   onClick={() => remove(item.id)}
                   className="text-muted hover:text-danger"
-                  aria-label="Ta bort"
+                  aria-label={t("common.remove")}
                 >
                   ×
                 </button>
@@ -192,5 +192,17 @@ export function ProposalDialog({
         )}
       </div>
     </div>
+  );
+}
+
+/** Sätter in underlagsnumret där texten har {reference}, i siffertypsnittet. */
+function withReference(text: string, reference: string) {
+  const [before, after = ""] = text.split("{reference}");
+  return (
+    <>
+      {before}
+      <span className="num">{reference}</span>
+      {after}
+    </>
   );
 }

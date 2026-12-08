@@ -8,6 +8,8 @@ import { CadView } from "./CadView";
 import { ShareNotice } from "./ShareNotice";
 import { ModelView } from "./ModelView";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
+import { LibraryBar } from "./LibraryBar";
+import { Tour } from "./Tour";
 import { DraftJobWatcher } from "./DraftJobWatcher";
 import { Onboarding } from "./Onboarding";
 import { QuoteView } from "./QuoteView";
@@ -299,7 +301,7 @@ export function AppShell() {
   if (!hydrated) {
     return (
       <div className="flex h-dvh items-center justify-center text-sm text-muted">
-        Laddar…
+        {t("app.loading")}
       </div>
     );
   }
@@ -349,7 +351,8 @@ export function AppShell() {
         <NavMenu />
 
         <main className="relative flex min-w-0 flex-1 flex-col">
-          <div className="relative min-h-0 flex-1">
+          <LibraryBar />
+          <div data-tour="canvas" className="relative min-h-0 flex-1">
             <ShareNotice />
             {view === "model" ? <ModelView /> : <CadView />}
             <DraftJobWatcher />
@@ -383,6 +386,7 @@ export function AppShell() {
       </div>
 
       <StatusBar price={price} />
+      <Tour />
     </div>
   );
 }

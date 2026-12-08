@@ -12,8 +12,13 @@ export default {
         steel: "#1d2d3d",
         divider: "#d4d4d7",
         muted: "#71717a",
+        // Fel och varning ska gå att skilja åt med en blick: röd mot gul.
+        // Förut var båda mörkt brunröda och gick bara att skilja på i offerten.
         warn: "#b45309",
-        danger: "#9f1239",
+        warnfill: "#f2a900",
+        warnbg: "#fff7e0",
+        danger: "#c8102e",
+        dangerbg: "#fdecee",
       },
       fontFamily: {
         sans: ["var(--font-barlow)", "system-ui", "sans-serif"],

@@ -363,3 +363,42 @@ export function ViewBar({ note }: { note: ReactNode }) {
     </div>
   );
 }
+
+/**
+ * Fel och varning med var sin form, inte bara var sin färg: en röd cirkel
+ * med kryss för fel, en gul triangel med utropstecken för varning. Testarna
+ * kunde inte skilja dem åt förrän i offertsteget, och formen syns också för
+ * den som inte ser skillnad på rött och gult.
+ */
+export function SeverityIcon({
+  severity,
+  size = 14,
+  className,
+}: {
+  severity: "error" | "warning" | "info";
+  size?: number;
+  className?: string;
+}) {
+  if (severity === "error")
+    return (
+      <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className={cx("flex-none", className)}>
+        <circle cx="8" cy="8" r="7.5" fill="#c8102e" />
+        <path d="M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  if (severity === "warning")
+    return (
+      <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className={cx("flex-none", className)}>
+        <path d="M8 1L15.5 14.5H.5z" fill="#f2a900" stroke="#b45309" strokeWidth="0.8" strokeLinejoin="round" />
+        <path d="M8 6v4.2" stroke="#1d1f20" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="8" cy="12.4" r="0.95" fill="#1d1f20" />
+      </svg>
+    );
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className={cx("flex-none", className)}>
+      <circle cx="8" cy="8" r="7" fill="none" stroke="#5980a6" strokeWidth="1.5" />
+      <path d="M8 7v4.5" stroke="#5980a6" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="8" cy="4.6" r="0.95" fill="#5980a6" />
+    </svg>
+  );
+}

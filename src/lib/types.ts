@@ -339,7 +339,12 @@ export type Product = {
   packageHeightMm: number;
   packageWeightKg: number;
   targetPackagesPerHour: number;
+  /** Kunden har bekräftat steget Paket och kapacitet (se lib/product). */
+  confirmed?: boolean;
 };
+
+/** Paketets mått och mål, utan bekräftelsen. */
+export type ProductValueKey = Exclude<keyof Product, "confirmed">;
 
 /**
  * Ett utförande. Måtten kommer ur variantens egen CAD-modell och är därmed
@@ -440,7 +445,14 @@ export type Severity = "error" | "warning" | "info";
 
 export type ConfigPatch =
   | { kind: "addMachine"; machineId: string; label: string }
-  | { kind: "removeMachine"; instanceId: string; label: string };
+  | { kind: "removeMachine"; instanceId: string; label: string }
+  | {
+      kind: "setParameter";
+      instanceId: string;
+      parameterId: string;
+      value: number;
+      label: string;
+    };
 
 export type Diagnostic = {
   code: string;

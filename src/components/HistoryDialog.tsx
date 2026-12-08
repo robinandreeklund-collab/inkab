@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useConfigStore } from "@/store/useConfigStore";
 import { KIND_LABEL, logAsText, type LogEntry } from "@/lib/projectLog";
 import { Button, Tag } from "./ui";
+import { useT } from "@/lib/i18n";
 
 /**
  * Projektets historik.
@@ -24,6 +25,7 @@ const TONE: Partial<Record<LogEntry["kind"], "accent" | "warn" | "muted">> = {
 
 export function HistoryDialog({ onClose }: { onClose: () => void }) {
   const { log, config, clearLog } = useConfigStore();
+  const t = useT();
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -37,7 +39,7 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt("Kopiera historiken:", text);
+      window.prompt(t("history.copyPrompt"), text);
     }
   };
 
@@ -45,9 +47,9 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
       <div className="flex max-h-[80vh] w-full max-w-2xl flex-col border border-divider bg-white text-ink shadow-xl">
         <div className="flex items-center gap-2 border-b border-divider px-4 py-3">
-          <h2 className="kicker">Historik</h2>
-          <span className="text-[11px] text-muted">{log.length} händelser</span>
-          <button onClick={onClose} className="ml-auto text-muted hover:text-ink" aria-label="Stäng">
+          <h2 className="kicker">{t("top.history")}</h2>
+          <span className="text-[11px] text-muted">{t("history.count", { count: log.length })}</span>
+          <button onClick={onClose} className="ml-auto text-muted hover:text-ink" aria-label={t("dialog.close")}>
             ×
           </button>
         </div>
@@ -55,8 +57,7 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {entries.length === 0 ? (
             <p className="border border-dashed border-divider px-3 py-6 text-center text-xs text-muted">
-              Inget har hänt i projektet än. Allt du gör härifrån hamnar i listan: uppladdade
-              ritningar, frågor till assistenten, ändringar i linjen.
+              {t("history.empty")}
             </p>
           ) : (
             <ol className="space-y-1">
@@ -76,7 +77,7 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
                         onClick={() => setOpen(open === entry.id ? null : entry.id)}
                         className="flex-none text-[11px] text-accent hover:underline"
                       >
-                        {open === entry.id ? "Dölj" : "Visa"}
+                        {open === entry.id ? t("history.hide") : t("history.show")}
                       </button>
                     ) : null}
                   </div>
@@ -93,7 +94,7 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
 
         <div className="flex flex-wrap items-center gap-2 border-t border-divider px-4 py-3">
           <Button size="sm" onClick={copy} disabled={log.length === 0}>
-            {copied ? "Kopierat" : "Kopiera som text"}
+            {copied ? t("history.copied") : t("history.copy")}
           </Button>
           {confirmClear ? (
             <>
@@ -105,19 +106,19 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
                   setConfirmClear(false);
                 }}
               >
-                Ja, töm historiken
+                {t("history.confirmClear")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
-                Avbryt
+                {t("auth.cancel")}
               </Button>
             </>
           ) : (
             <Button size="sm" variant="ghost" onClick={() => setConfirmClear(true)}>
-              Töm
+              {t("history.clear")}
             </Button>
           )}
           <span className="ml-auto text-[11px] text-muted">
-            Historiken ligger i den här webbläsaren och följer med när du sparar förslaget.
+            {t("history.storageNote")}
           </span>
         </div>
       </div>

@@ -2,10 +2,12 @@
 
 import { imageSrc } from "@/lib/imageAsset";
 import { useState } from "react";
+import { useT } from "@/lib/i18n";
 import type { Machine } from "@/lib/types";
 
 /** Bilder och kataloglänkar som admin lagt in på maskinen. */
 export function MachineImages({ machine }: { machine: Machine }) {
+  const t = useT();
   const [open, setOpen] = useState<string | null>(null);
   const images = machine.images ?? [];
   const hasLinks = !!machine.productUrl || !!machine.datasheetUrl;
@@ -14,7 +16,7 @@ export function MachineImages({ machine }: { machine: Machine }) {
 
   return (
     <div className="mt-4">
-      <div className="kicker mb-2">Produktinformation</div>
+      <div className="kicker mb-2">{t("inspector.product")}</div>
 
       {images.length > 0 ? (
         <div className="mb-2 grid grid-cols-3 gap-1">
@@ -45,7 +47,7 @@ export function MachineImages({ machine }: { machine: Machine }) {
               rel="noreferrer"
               className="kicker border border-divider px-2 py-1 hover:border-accent"
             >
-              Produktsida ↗
+              {t("machineImages.productPage")} ↗
             </a>
           ) : null}
           {machine.datasheetUrl ? (
@@ -55,7 +57,7 @@ export function MachineImages({ machine }: { machine: Machine }) {
               rel="noreferrer"
               className="kicker border border-divider px-2 py-1 hover:border-accent"
             >
-              Datablad ↗
+              {t("machineImages.datasheet")} ↗
             </a>
           ) : null}
         </div>

@@ -6,6 +6,7 @@ import { currentJobId, forgetJob } from "@/lib/draftJobClient";
 import { computeLayout } from "@/lib/layout";
 import { meters } from "@/lib/format";
 import { Button } from "./ui";
+import { useT } from "@/lib/i18n";
 import type { Configuration } from "@/lib/types";
 
 /**
@@ -38,18 +39,22 @@ type Job = {
   createdAt: string;
 };
 
-/** Verktygsnamnen på svenska, samma ord som i assistentpanelen. */
-const TOOL_LABEL: Record<string, string> = {
-  get_machine_library: "läste maskinbiblioteket",
-  get_current_layout: "kontrollerade layouten",
-  add_machine: "lade till maskin",
-  remove_machine: "tog bort maskin",
-  set_hall: "satte hallens mått",
-  clear_line: "tömde linjen",
-  draw_hall: "ritade upp lokalen",
-  estimate_price: "räknade pris",
-  propose_variant: "sparade förslag",
-};
+type T = ReturnType<typeof useT>;
+
+/** Verktygen assistenten kan anropa. Texterna ligger under draftJob.tool.*. */
+const TOOLS = new Set([
+  "get_machine_library",
+  "get_current_layout",
+  "add_machine",
+  "remove_machine",
+  "set_hall",
+  "clear_line",
+  "draw_hall",
+  "estimate_price",
+  "propose_variant",
+]);
+
+const toolLabel = (name: string, t: T) => (TOOLS.has(name) ? t(`draftJob.tool.${name}`) : name);
 
 /** Medan jobbet går: tillräckligt tätt för att kännas levande. */
 const POLL_RUNNING_MS = 2000;
@@ -57,6 +62,7 @@ const POLL_IDLE_MS = 5000;
 
 export function DraftJobWatcher() {
   const { load, note } = useConfigStore();
+  const t = useT();
   const [job, setJob] = useState<Job | null>(null);
   const [open, setOpen] = useState(true);
   const [gone, setGone] = useState(false);
@@ -142,12 +148,16 @@ export function DraftJobWatcher() {
         <div className="flex items-center gap-3">
           <Spinner />
           <span className="min-w-0 text-xs leading-tight">
-            <span className="block">Assistenten bygger ditt förslag</span>
+            <span className="block">{t("draftJob.building")}</span>
             <span className="block text-muted">
-              {job.step} sedan {clock(stepSeconds)} · totalt {clock(totalSeconds)}
+              {t("draftJob.progress", {
+                step: job.step,
+                since: clock(stepSeconds),
+                total: clock(totalSeconds),
+              })}
             </span>
           </span>
-          <button onClick={dismiss} className="ml-auto text-muted hover:text-ink" aria-label="Avbryt">
+          <button onClick={dismiss} className="ml-auto text-muted hover:text-ink" aria-label={t("auth.cancel")}>
             ×
           </button>
         </div>
@@ -157,11 +167,10 @@ export function DraftJobWatcher() {
         {steps.length > 0 ? (
           <ul className="mt-2 space-y-0.5 border-t border-divider pt-2 text-[11px] text-muted">
             {steps.slice(-5).map((step, index) => (
-              <li key={index}>✓ {TOOL_LABEL[step.name] ?? step.name}</li>
+              <li key={index}>✓ {toolLabel(step.name, t)}</li>
             ))}
             <li className="pt-1">
-              Modellen tänker mellan stegen — det är oftast där tiden går. Admin ser hela
-              tidsuppdelningen under Assistent.
+              {t("draftJob.timeHint")}
             </li>
           </ul>
         ) : null}
@@ -172,12 +181,12 @@ export function DraftJobWatcher() {
   if (job.status === "failed") {
     return (
       <div className="absolute left-3 top-3 max-w-[420px] border border-danger bg-white px-3 py-2 text-xs shadow-sm">
-        <div className="mb-1">Förslaget blev inte klart</div>
+        <div className="mb-1">{t("draftJob.failed")}</div>
         <p className="mb-2 leading-relaxed text-muted">
-          {job.error ?? "Assistenten kom inte i mål."}
+          {job.error ?? t("draftJob.notFinishedSentence")}
         </p>
         <Button size="sm" onClick={dismiss}>
-          Stäng
+          {t("dialog.close")}
         </Button>
       </div>
     );
@@ -186,7 +195,7 @@ export function DraftJobWatcher() {
   // Rubriken ska stämma med vad som faktiskt kom ut. "Klart" över en ruta som
   // säger att inget blev gjort är det som gör ett misslyckande obegripligt.
   const delivered = job.variants.length > 0;
-  const heading = delivered ? "Ditt förslag är klart" : "Assistenten kom inte i mål";
+  const heading = delivered ? t("draftJob.ready") : t("draftJob.notFinished");
 
   if (!open) {
     return (
@@ -212,7 +221,7 @@ export function DraftJobWatcher() {
         <button
           onClick={() => setOpen(false)}
           className="ml-auto text-muted hover:text-ink"
-          aria-label="Fäll ihop"
+          aria-label={t("diag.collapse")}
         >
           –
         </button>
@@ -222,8 +231,7 @@ export function DraftJobWatcher() {
           här säger det oavsett vad den skrev. */}
       {job.detail?.scaleVerified === false ? (
         <p className="mb-2 border border-warn px-2 py-1 text-xs leading-relaxed text-warn">
-          Skalan är inte belagd. Assistenten hittade inget mått att skala ritningen efter, så
-          hallens mått är en gissning — mät i verkligheten innan du går vidare.
+          {t("draftJob.scaleUnverified")}
         </p>
       ) : null}
 
@@ -236,10 +244,9 @@ export function DraftJobWatcher() {
       {!delivered ? (
         <div className="mb-3 text-xs leading-relaxed text-muted">
           <p className="mb-2">
-            Inget förslag sparades. Texten ovan är vad assistenten svarade; nedan står vad den
-            gjorde.
+            {t("draftJob.noProposal")}
           </p>
-          <JobTrace detail={job.detail} />
+          <JobTrace detail={job.detail} t={t} />
         </div>
       ) : (
         <ul className="mb-3 space-y-2">
@@ -248,7 +255,7 @@ export function DraftJobWatcher() {
               <div className="text-[15px] leading-tight">{variant.name}</div>
               <p className="mb-1 mt-1 text-xs leading-relaxed text-muted">{variant.description}</p>
               <div className="mb-2 flex flex-wrap gap-x-3 text-[11px] text-muted">
-                <span className="num">{summarise(variant.config)}</span>
+                <span className="num">{summarise(variant.config, t)}</span>
               </div>
               <Button
                 size="sm"
@@ -261,7 +268,7 @@ export function DraftJobWatcher() {
                   setOpen(false);
                 }}
               >
-                Använd förslaget
+                {t("draftJob.apply")}
               </Button>
             </li>
           ))}
@@ -270,16 +277,20 @@ export function DraftJobWatcher() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={dismiss}>
-          Klart — ta bort
+          {t("draftJob.dismiss")}
         </Button>
         <span className="text-[11px] text-muted">
           {job.detail?.model ? (
             <>
-              Byggt av <span className="num">{job.detail.model}</span>
-              {job.detail.rounds ? ` på ${job.detail.rounds} rundor. ` : ". "}
+              {withModel(
+                job.detail.rounds
+                  ? t("draftJob.builtByRounds", { rounds: job.detail.rounds })
+                  : t("draftJob.builtBy"),
+                job.detail.model,
+              )}{" "}
             </>
           ) : null}
-          Du kan ångra med Ctrl+Z om du använder ett förslag.
+          {t("draftJob.undoHint")}
         </span>
       </div>
     </div>
@@ -294,7 +305,7 @@ export function DraftJobWatcher() {
  * förklara det — en ritning utan skala, en maskin som inte finns, en utgång
  * som redan är upptagen.
  */
-function JobTrace({ detail }: { detail: Job["detail"] }) {
+function JobTrace({ detail, t }: { detail: Job["detail"]; t: T }) {
   if (!detail) return null;
   const steps = detail.steps ?? [];
   const failed = steps.filter((step) => !step.ok);
@@ -305,21 +316,21 @@ function JobTrace({ detail }: { detail: Job["detail"] }) {
         {detail.model ? (
           <>
             <span className="num">{detail.model}</span>
-            {detail.rounds ? `, ${detail.rounds} arbetsrundor` : ""}
+            {detail.rounds ? `, ${t("draftJob.rounds", { rounds: detail.rounds })}` : ""}
             {typeof detail.totalMs === "number"
               ? `, ${Math.round(detail.totalMs / 1000)} s`
               : ""}
-            {detail.stopReason === "max_rounds" ? " — nådde taket och hann inte bli klar" : ""}
+            {detail.stopReason === "max_rounds" ? ` — ${t("draftJob.maxRounds")}` : ""}
           </>
         ) : null}
       </div>
       {steps.length === 0 ? (
-        <p>Inga verktyg anropades. Modellen läste förmodligen aldrig underlaget.</p>
+        <p>{t("draftJob.noTools")}</p>
       ) : (
         <ul className="space-y-0.5">
           {steps.slice(-8).map((step, index) => (
             <li key={index} className={step.ok ? "" : "text-danger"}>
-              {step.ok ? "✓" : "✕"} {TOOL_LABEL[step.name] ?? step.name}
+              {step.ok ? "✓" : "✕"} {toolLabel(step.name, t)}
               {step.error ? ` — ${step.error}` : ""}
             </li>
           ))}
@@ -327,8 +338,7 @@ function JobTrace({ detail }: { detail: Job["detail"] }) {
       )}
       {failed.length > 0 ? (
         <p className="mt-1">
-          Felen ovan kommer från verktygen, inte från modellen: de säger vad den försökte göra som
-          inte gick.
+          {t("draftJob.toolErrors")}
         </p>
       ) : null}
     </div>
@@ -336,19 +346,34 @@ function JobTrace({ detail }: { detail: Job["detail"] }) {
 }
 
 /** Kort fakta om vad förslaget faktiskt innehåller. */
-function summarise(config: Configuration): string {
+function summarise(config: Configuration, t: T): string {
   const layout = computeLayout(config);
   const walls = config.drawn.filter((d) => d.kind === "wall").length;
   const doors = config.drawn.filter((d) => d.kind === "door").length;
   return [
-    `${config.line.length} maskiner`,
-    `linje ${meters(layout.metrics.totalLengthMm)} m`,
-    `hall ${meters(config.hall.lengthMm)} × ${meters(config.hall.widthMm)} m`,
-    walls ? `${walls} väggar` : null,
-    doors ? `${doors} portar` : null,
+    t("draftJob.summary.machines", { count: config.line.length }),
+    t("draftJob.summary.line", { length: meters(layout.metrics.totalLengthMm) }),
+    t("draftJob.summary.hall", {
+      length: meters(config.hall.lengthMm),
+      width: meters(config.hall.widthMm),
+    }),
+    walls ? t("draftJob.summary.walls", { count: walls }) : null,
+    doors ? t("draftJob.summary.doors", { count: doors }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** Sätter in modellnamnet där texten har {model}, i siffertypsnittet. */
+function withModel(text: string, model: string) {
+  const [before, after = ""] = text.split("{model}");
+  return (
+    <>
+      {before}
+      <span className="num">{model}</span>
+      {after}
+    </>
+  );
 }
 
 function Spinner() {

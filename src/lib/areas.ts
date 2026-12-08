@@ -1,4 +1,5 @@
-import { DEFAULT_HALL, DEFAULT_PRODUCT } from "./templates";
+import { DEFAULT_HALL } from "./templates";
+import { productGiven } from "./product";
 import type { Configuration, LayoutResult } from "./types";
 
 /**
@@ -89,10 +90,7 @@ export function isAreaDone(
       );
     case "product": {
       if (confirmed.has("product")) return true;
-      const p = config.product;
-      return (Object.keys(DEFAULT_PRODUCT) as (keyof typeof p)[]).some(
-        (k) => p[k] !== DEFAULT_PRODUCT[k],
-      );
+      return productGiven(config.product);
     }
     case "quote":
       return false;

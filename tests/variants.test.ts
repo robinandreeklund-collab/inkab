@@ -178,8 +178,9 @@ describe("schemat", () => {
 describe("utföranden och steglös längd", () => {
   /*
    * Rullbanan har steglös längd. Läggs utföranden på en sådan maskin måste
-   * en av dem vinna, annars beror maskinens mått på var i kedjan den råkar
-   * sitta. Utförandet vinner: det är den längd som finns att köpa.
+   * en av dem vinna. Efter granskningen vinner kundens egen längd: den sätts
+   * bara när kunden ställt in den (eller paketet krävt den), och att välja
+   * ett utförande igen tar bort den. Utan egen längd gäller utförandet.
    */
   const parametric = BUILTIN_MACHINES.find((m) => m.id === "rullbana")!;
   const withBoth: Machine = {
@@ -193,11 +194,11 @@ describe("utföranden och steglös längd", () => {
     BUILTIN_MACHINES.map((m) => (m.id === "rullbana" ? withBoth : m)),
   );
 
-  it("låter utförandet bestämma längden", () => {
+  it("låter kundens längd gå före utförandet, och utförandet gälla utan den", () => {
     const template = templateConfig("strolinje");
     const config: Configuration = {
       ...template,
-      // Postens egen längd säger 12 m; utförandet säger 3 m — utförandet vinner.
+      // Postens egen längd säger 12 m; utförandet säger 3 m — kundens längd vinner.
       line: [
         {
           instanceId: "i1",
@@ -208,6 +209,8 @@ describe("utföranden och steglös längd", () => {
         },
       ],
     };
+    expect(computeLayout(config, library).placements[0].size.lengthMm).toBe(12_000);
+    delete config.line[0].lengthMm;
     expect(computeLayout(config, library).placements[0].size.lengthMm).toBe(3000);
   });
 
@@ -275,8 +278,14 @@ describe("zoner följer måtten", () => {
   });
 });
 
-describe("uppmätt modell slår steglös längd", () => {
+describe("steglös längd med uppmätt modell", () => {
   /*
+   * Ändrat efter granskningen ("ställbar längd på rullbanor"): en rullbana
+   * med modell får kundens längd, och modellvyn bygger den av sektioner av
+   * modellen i stället för att töja den. Det som skyddas nu är att längden
+   * är postens egen — inte beror på var i kedjan den sitter.
+   *
+   * Det gamla resonemanget:
    * Rullbanan har steglös längd, och den sista i kedjan styrs av flödesfrågan
    * (12 m som standard). Med en uppmätt CAD-modell på 3 m är det fel: den
    * maskinen har den längd modellen visar. Symptomet var att varje ny rullbana
@@ -303,13 +312,21 @@ describe("uppmätt modell slår steglös längd", () => {
     };
   };
 
-  it("låter modellens längd gälla, oavsett plats i kedjan", () => {
+  it("ger varje post sin egen längd, oavsett plats i kedjan", () => {
     const library = makeLibrary(
       BUILTIN_MACHINES.map((m) => (m.id === "rullbana" ? measured : m)),
     );
     for (const antal of [1, 2, 3]) {
       const layout = computeLayout(lineOf(antal), library);
       for (const placement of layout.placements) {
+        expect(placement.size.lengthMm).toBe(12_000);
+      }
+    }
+    // Utan egen längd: modellens.
+    for (const antal of [1, 2, 3]) {
+      const config = lineOf(antal);
+      for (const item of config.line) delete item.lengthMm;
+      for (const placement of computeLayout(config, library).placements) {
         expect(placement.size.lengthMm).toBe(3000);
       }
     }

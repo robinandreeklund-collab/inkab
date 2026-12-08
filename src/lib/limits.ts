@@ -1,4 +1,4 @@
-import type { Hall, Product } from "./types";
+import type { Hall, Product, ProductValueKey } from "./types";
 
 /**
  * Gränserna för hallens och paketets mått, på ett ställe.
@@ -14,7 +14,7 @@ export const HALL_LIMITS: Record<keyof Hall, readonly [number, number]> = {
   clearHeightMm: [2000, 30000],
 };
 
-export const PRODUCT_LIMITS: Record<keyof Product, readonly [number, number]> = {
+export const PRODUCT_LIMITS: Record<ProductValueKey, readonly [number, number]> = {
   packageLengthMm: [500, 12000],
   packageWidthMinMm: [200, 4000],
   packageWidthMaxMm: [200, 4000],
@@ -33,7 +33,7 @@ export function clampTo(value: number, [min, max]: readonly [number, number]): n
  * minsta större än största följer den andra med, i stället för att lämna en
  * konfiguration som servern inte godtar.
  */
-export function setProductValue(product: Product, key: keyof Product, value: number): void {
+export function setProductValue(product: Product, key: ProductValueKey, value: number): void {
   product[key] = clampTo(value, PRODUCT_LIMITS[key]);
   if (key === "packageWidthMinMm" && product.packageWidthMinMm > product.packageWidthMaxMm) {
     product.packageWidthMaxMm = product.packageWidthMinMm;

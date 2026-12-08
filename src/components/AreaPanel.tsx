@@ -13,7 +13,7 @@ import {
 import { useT } from "@/lib/i18n";
 import { AreaBody } from "./AreaPanels";
 import { Inspector } from "./Inspector";
-import { Button } from "./ui";
+import { Button, SeverityIcon } from "./ui";
 import type { PriceResult, Role } from "@/lib/server/pricing";
 
 /**
@@ -51,7 +51,7 @@ export function AreaPanel({
   const done = isAreaDone(area, config, layout, new Set(confirmedAreas));
 
   return (
-    <aside className="flex h-full w-[320px] flex-none flex-col border-l border-divider bg-white">
+    <aside data-tour="panel" className="flex h-full w-[320px] flex-none flex-col border-l border-divider bg-white">
       {selected ? (
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
           <Inspector
@@ -84,8 +84,13 @@ export function AreaPanel({
             <h2 className="mt-0.5 text-lg leading-tight">
               {t(`area.${area}.title`)}
             </h2>
-            <p className="mt-1 text-[12px] leading-relaxed text-muted">
-              {t(`area.${area}.why`)}
+            {/*
+             * Instruktionen för steget, i en markerad ruta med ikon. Som grå
+             * brödtext smälte den in och testarna läste aldrig den.
+             */}
+            <p className="mt-2 flex gap-2 border-l-4 border-accent bg-accent/10 px-2.5 py-2 text-[12px] leading-relaxed text-ink">
+              <SeverityIcon severity="info" size={15} className="mt-0.5" />
+              <span>{t(`area.${area}.why`)}</span>
             </p>
           </header>
 

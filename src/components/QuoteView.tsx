@@ -12,7 +12,7 @@ import { canSubmitQuote, quoteReference, validUntil } from "@/lib/quote";
 import { COMPANY } from "@/lib/company";
 import { QuotePlan } from "./QuotePlan";
 import { SubmitQuoteDialog } from "./SubmitQuoteDialog";
-import { Button, Tag } from "./ui";
+import { Button, SeverityIcon, Tag, Tip } from "./ui";
 import { AuthDialog, type SessionUser } from "./AuthDialog";
 import type { PriceResult, Role } from "@/lib/server/pricing";
 
@@ -189,30 +189,36 @@ export function QuoteView({
                   </Party>
                 </section>
 
-                {errors.length > 0 || warnings.length > 0 ? (
-                  <Callout tone={errors.length > 0 ? "danger" : "warn"}>
+                {/*
+                 * Fel och varningar räknas och listas var för sig. Förut stod
+                 * "2 fel att rätta" ovanför en lista med tio poster: de åtta
+                 * varningarna syntes i listan men inte i siffran.
+                 */}
+                {errors.length > 0 ? (
+                  <Callout tone="danger">
+                    <strong>{t("quote.issuesErrors", { errors: errors.length })}</strong>{" "}
+                    {t("quote.issuesMustFix")}{" "}
+                    {groupByCode(errors)
+                      .map(
+                        ({ code, title, count }) =>
+                          `${title} (${code}${count > 1 ? ` ×${count}` : ""})`,
+                      )
+                      .join(", ")}
+                    .
+                  </Callout>
+                ) : null}
+                {warnings.length > 0 ? (
+                  <Callout tone="warn">
                     <strong>
-                      {errors.length > 0 && warnings.length > 0
-                        ? t("quote.issuesBoth", {
-                            errors: errors.length,
-                            warnings: warnings.length,
-                          })
-                        : errors.length > 0
-                          ? t("quote.issuesErrors", { errors: errors.length })
-                          : t(
-                              warnings.length === 1
-                                ? "quote.issuesWarning"
-                                : "quote.issuesWarnings",
-                              {
-                                warnings: warnings.length,
-                              },
-                            )}
+                      {t(
+                        warnings.length === 1
+                          ? "quote.issuesWarning"
+                          : "quote.issuesWarnings",
+                        { warnings: warnings.length },
+                      )}
                     </strong>{" "}
-                    {errors.length > 0
-                      ? t("quote.issuesMustFix")
-                      : t("quote.issuesReview")}{" "}
-                    {/* En rad per regel, inte en kod per anmärkning: "R-103 ×8" säger mer än åtta likadana koder. */}
-                    {groupByCode([...errors, ...warnings])
+                    {t("quote.issuesReview")}{" "}
+                    {groupByCode(warnings)
                       .map(
                         ({ code, title, count }) =>
                           `${title} (${code}${count > 1 ? ` ×${count}` : ""})`,
@@ -377,6 +383,7 @@ export function QuoteView({
                       />
                       <Line
                         label={t("quote.pits")}
+                        hint={t("quote.pitsHint")}
                         value={
                           metrics.pitCount > 0
                             ? t("quote.pitCount", { count: metrics.pitCount })
@@ -689,13 +696,18 @@ function Callout({
   children: React.ReactNode;
 }) {
   return (
-    <p
-      className={`mb-6 break-inside-avoid border-l-2 py-1 pl-3 text-sm leading-relaxed ${
-        tone === "danger" ? "border-danger" : "border-warn"
+    <div
+      className={`mb-3 flex break-inside-avoid gap-2.5 border-l-4 py-2 pl-3 pr-3 text-sm leading-relaxed last-of-type:mb-6 ${
+        tone === "danger" ? "border-danger bg-dangerbg" : "border-warnfill bg-warnbg"
       }`}
     >
-      {children}
-    </p>
+      <SeverityIcon
+        severity={tone === "danger" ? "error" : "warning"}
+        size={16}
+        className="mt-0.5"
+      />
+      <p>{children}</p>
+    </div>
   );
 }
 
@@ -731,10 +743,32 @@ function Td({
   );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
+function Line({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  /** Förklaring av ett fackord, som tooltip på skärmen. */
+  hint?: string;
+}) {
   return (
     <div className="flex justify-between gap-2 border-b border-divider py-1 last:border-0">
-      <dt className="text-muted">{label}</dt>
+      <dt className="text-muted">
+        {hint ? (
+          <Tip body={hint} side="top">
+            <span className="cursor-help border-b border-dotted border-muted">
+              {label}
+            </span>
+            <span aria-hidden className="ml-1 text-[10px] text-accent print:hidden">
+              ⓘ
+            </span>
+          </Tip>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className="num text-right">{value}</dd>
     </div>
   );

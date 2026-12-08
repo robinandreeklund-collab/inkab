@@ -20,6 +20,7 @@ import type { Box, Configuration, Diagnostic, Placement } from "./types";
 import { translate } from "./i18n/translate";
 import { blocksMachines } from "./zones";
 import { requiredLengthMm } from "./packageLength";
+import { productGiven } from "./product";
 
 /** Textslagning på kundens språk. Se lib/i18n. */
 export type Translate = (
@@ -416,21 +417,60 @@ export function runRules(
   }
 
   /* ── R-301 Kapacitet under målet ────────────────────────────────────── */
-  for (const p of line) {
-    if (p.capacity <= 0) continue;
-    if (p.capacity >= config.product.targetPackagesPerHour) continue;
+  /*
+   * Jämförs först när kunden angett sin kapacitet (lib/product). Innan dess
+   * står målet på förvalet, och en varning om det var en anmärkning på en
+   * siffra kunden inte skrivit in. Då blir det en enda notis i stället.
+   *
+   * Varningen säger också hur det kan lösas: en maskin vars takt går att
+   * ställa upp får en knapp som gör det, annars sägs hur många maskiner
+   * som behövs bredvid varandra.
+   */
+  const target = config.product.targetPackagesPerHour;
+  const short = line.filter((p) => p.capacity > 0 && p.capacity < target);
+  if (short.length > 0 && !productGiven(config.product)) {
     out.push({
       code: "R-301",
-      severity: "warning",
-      title: t("rule.capacity.t"),
-      detail: t("rule.capacity.d", {
-        machine: p.machine.name,
-        has: p.capacity,
-        target: config.product.targetPackagesPerHour,
-      }),
-      instanceIds: [p.instanceId],
-      anchor: boxCenter(p.bbox),
+      severity: "info",
+      title: t("rule.capacityPending.t"),
+      detail: t("rule.capacityPending.d", { target }),
+      instanceIds: [],
     });
+  } else {
+    for (const p of short) {
+      const param = (p.machine.parameters ?? []).find(
+        (q) =>
+          q.affects === "capacity" &&
+          q.type === "number" &&
+          (q.max ?? 0) >= target,
+      );
+      const parallel = Math.ceil(target / p.capacity);
+      out.push({
+        code: "R-301",
+        severity: "warning",
+        title: t("rule.capacity.t"),
+        detail:
+          t("rule.capacity.d", { machine: p.machine.name, has: p.capacity, target }) +
+          " " +
+          (param
+            ? t("rule.capacity.fixParam", { param: param.label, target })
+            : t("rule.capacity.fixParallel", {
+                count: parallel,
+                machine: p.machine.name,
+              })),
+        instanceIds: [p.instanceId],
+        anchor: boxCenter(p.bbox),
+        fix: param
+          ? {
+              kind: "setParameter",
+              instanceId: p.instanceId,
+              parameterId: param.id,
+              value: target,
+              label: t("rule.capacity.fixParamButton", { target }),
+            }
+          : undefined,
+      });
+    }
   }
 
   /* ── R-305 Maskinen är kortare än paketet ───────────────────────────── */

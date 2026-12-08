@@ -4,6 +4,7 @@ import { useConfigStore } from "@/store/useConfigStore";
 import { countBySeverity } from "@/lib/layout";
 import { meters, mkr } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { SeverityIcon } from "./ui";
 import type { PriceResult } from "@/lib/server/pricing";
 
 export function StatusBar({ price }: { price: PriceResult | null }) {
@@ -23,7 +24,7 @@ export function StatusBar({ price }: { price: PriceResult | null }) {
       : null;
 
   return (
-    <div className="flex h-9 flex-none items-center gap-5 border-t border-divider bg-ink px-3 text-paper">
+    <div data-tour="status" className="flex h-9 flex-none items-center gap-5 border-t border-divider bg-ink px-3 text-paper">
       <Item
         label={t("status.size")}
         value={`L ${meters(metrics.totalLengthMm)} m · B ${meters(metrics.totalWidthMm)} m · H ${meters(metrics.maxHeightMm)} m`}
@@ -39,24 +40,39 @@ export function StatusBar({ price }: { price: PriceResult | null }) {
         </span>
       ) : null}
 
-      <button
-        onClick={() => toggleDiagnostics(true)}
-        className={`num border px-2 py-0.5 text-xs transition-colors ${
-          errors > 0
-            ? "border-danger bg-danger text-white"
-            : warnings > 0
-              ? "border-warn text-warn hover:bg-warn hover:text-white"
-              : "border-paper/30 text-paper/70 hover:border-paper"
-        }`}
-      >
-        {errors > 0
-          ? warnings > 0
-            ? t("status.errorsAndWarnings", { errors, warnings })
-            : t("status.errors", { count: errors })
-          : warnings > 0
-            ? t("status.warnings", { count: warnings })
-            : t("status.noIssues")}
-      </button>
+      {/*
+       * Fel och varningar i var sin bricka, med var sin ikon: röd cirkel för
+       * fel, gul triangel för varning. Förut delade de en bricka och en färg.
+       */}
+      {errors === 0 && warnings === 0 ? (
+        <button
+          onClick={() => toggleDiagnostics(true)}
+          className="num border border-paper/30 px-2 py-0.5 text-xs text-paper/70 transition-colors hover:border-paper"
+        >
+          {t("status.noIssues")}
+        </button>
+      ) : (
+        <div className="flex items-center gap-1.5">
+          {errors > 0 ? (
+            <button
+              onClick={() => toggleDiagnostics(true)}
+              className="num flex items-center gap-1.5 border border-danger bg-danger px-2 py-0.5 text-xs text-white"
+            >
+              <SeverityIcon severity="error" size={12} className="[&_circle]:fill-white [&_path]:stroke-danger" />
+              {t("status.errors", { count: errors })}
+            </button>
+          ) : null}
+          {warnings > 0 ? (
+            <button
+              onClick={() => toggleDiagnostics(true)}
+              className="num flex items-center gap-1.5 border border-warnfill bg-warnfill px-2 py-0.5 text-xs text-ink"
+            >
+              <SeverityIcon severity="warning" size={12} />
+              {t("status.warnings", { count: warnings })}
+            </button>
+          ) : null}
+        </div>
+      )}
 
       {priceLabel ? (
         <div className="ml-auto flex items-baseline gap-2">

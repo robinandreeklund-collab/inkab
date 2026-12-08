@@ -12,6 +12,7 @@ import { defaultConfig, lineItem } from "@/lib/templates";
 import { isLocale, preferredLocale, type Locale } from "@/lib/i18n/locale";
 import { translate } from "@/lib/i18n/translate";
 import { claimedBox, defaultStartPoint, freeSpot } from "@/lib/solver";
+import { besideAnchor } from "@/lib/companions";
 import { AREA_ORDER, migrateArea, type Area } from "@/lib/areas";
 import {
   allIds,
@@ -55,6 +56,7 @@ import type {
   Dimension,
   DrawnObject,
   LayoutResult,
+  LineItem,
   Machine,
   ParameterValue,
   Rotation,
@@ -275,11 +277,15 @@ type Actions = {
    * Lägger till en maskin.
    *
    * Med `pos` hamnar den där — maskinens mitt i punkten, för det är den man
-   * siktar med när man släpper. Utan `pos` läggs den på ledig yta.
+   * siktar med när man släpper. Utan `pos` läggs den på ledig yta, eller
+   * bredvid maskinen `beside` när den anges.
+   *
+   * Delmaskiner som maskinen kräver (`requires`) och som inte redan står i
+   * layouten läggs in samtidigt, intill den, i samma ångra-steg.
    */
   addMachine: (
     machineId: string,
-    options?: { atIndex?: number; pos?: Vec2 },
+    options?: { atIndex?: number; pos?: Vec2; beside?: string },
   ) => void;
   removeItem: (instanceId: string) => void;
   moveItem: (instanceId: string, toIndex: number) => void;
@@ -611,6 +617,12 @@ export const useConfigStore = create<State & Actions>((set, get) => {
       const confirmedAreas = [...new Set([...get().confirmedAreas, area])];
       set({ confirmedAreas });
       persistAreas(confirmedAreas);
+      // Bekräftad kapacitet följer med konfigurationen: först då jämför
+      // regelverket maskinernas kapacitet mot målet (R-301).
+      if (area === "product" && !get().config.product.confirmed)
+        get().update((d) => {
+          d.product.confirmed = true;
+        });
     },
 
     setDraggingMachine: (draggingMachineId) => set({ draggingMachineId }),
@@ -752,9 +764,43 @@ export const useConfigStore = create<State & Actions>((set, get) => {
             config.hall,
           );
 
+      const anchorPlacement = options?.beside
+        ? layout.placements.find((p) => p.instanceId === options.beside)
+        : undefined;
+      if (anchorPlacement && !options?.pos)
+        item.pos = besideAnchor(
+          anchorPlacement.bbox,
+          storlek,
+          layout.placements.map(claimedBox),
+          config.hall,
+        );
+
+      /*
+       * Delmaskinerna följer med: truckströläggaren får sitt magasin direkt,
+       * intill sig, i stället för en anmärkning om att det saknas.
+       */
+      const present = new Set(config.line.map((i) => i.machineId));
+      const taken = layout.placements.map(claimedBox);
+      const anchorBox = { x: item.pos.x, y: item.pos.y, ...storlek };
+      taken.push(anchorBox);
+      const companions: LineItem[] = [];
+      for (const req of machine.requires ?? []) {
+        if (present.has(req)) continue;
+        const sub = getMachine(req, get().library);
+        if (!sub) continue;
+        present.add(req);
+        const subItem = lineItem(req);
+        if (sub.variants?.length) subItem.variantId = sub.variants[0].id;
+        const size = { l: sub.footprint.lengthMm, w: sub.footprint.widthMm };
+        subItem.pos = besideAnchor(anchorBox, size, taken, config.hall);
+        taken.push({ ...subItem.pos, ...size });
+        companions.push(subItem);
+      }
+
       get().update((d) => {
         const index = options?.atIndex ?? config.line.length;
         d.line.splice(Math.max(0, Math.min(d.line.length, index)), 0, item);
+        d.line.push(...companions);
       });
       get().select(item.instanceId);
     },
@@ -779,6 +825,8 @@ export const useConfigStore = create<State & Actions>((set, get) => {
         const item = d.line.find((i) => i.instanceId === instanceId);
         if (!item) return;
         item.variantId = variantId;
+        // Ett utförande har sin längd: kundens egen längd släpps.
+        delete item.lengthMm;
       }),
 
     moveMachine: (instanceId, pos) =>
@@ -955,11 +1003,19 @@ export const useConfigStore = create<State & Actions>((set, get) => {
 
     applyPatch: (patch) => {
       switch (patch.kind) {
-        case "addMachine":
-          get().addMachine(patch.machineId);
+        case "addMachine": {
+          // En delmaskin som saknas läggs bredvid maskinen som kräver den.
+          const needs = get().layout.placements.find((p) =>
+            p.machine.requires?.includes(patch.machineId),
+          );
+          get().addMachine(patch.machineId, { beside: needs?.instanceId });
           break;
+        }
         case "removeMachine":
           get().removeItem(patch.instanceId);
+          break;
+        case "setParameter":
+          get().setParameter(patch.instanceId, patch.parameterId, patch.value);
           break;
       }
     },

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useConfigStore } from "@/store/useConfigStore";
+import { useT } from "@/lib/i18n";
 import { computeLayout } from "@/lib/layout";
 import { meters } from "@/lib/format";
 import { Button, Tag } from "./ui";
@@ -28,21 +29,14 @@ type Trace = {
 };
 type ChatTurn = { role: "user" | "assistant"; content: string };
 
-const PROMPTS = [
-  "Optimera layouten så att den blir kortare",
-  "Varför får jag varningarna?",
-  "Vad händer om trucken kommer från andra hållet?",
-];
+const PROMPTS = ["ai.prompt.shorter", "ai.prompt.warnings", "ai.prompt.otherSide"];
 
 /** Vad man rimligen vill göra med en uppladdad ritning eller skiss. */
-const FILE_PROMPTS = [
-  "Rita upp lokalen efter den här ritningen",
-  "Bygg linjen efter det här flödet",
-  "Vad ser du på bilden?",
-];
+const FILE_PROMPTS = ["ai.filePrompt.drawHall", "ai.filePrompt.buildLine", "ai.filePrompt.describe"];
 
 export function AiPanel() {
   const { config, layout, aiOpen, toggleAi, load, note, locale } = useConfigStore();
+  const t = useT();
 
   const [input, setInput] = useState("");
   const [text, setText] = useState("");
@@ -91,7 +85,7 @@ export function AiPanel() {
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.job?.id) {
-        setError(body?.error ?? `Servern svarade ${response.status}.`);
+        setError(body?.error ?? t("ai.serverStatus", { status: response.status }));
         return;
       }
       rememberJob(body.job.id);
@@ -104,7 +98,7 @@ export function AiPanel() {
       setInput("");
       setQueued(true);
     } catch {
-      setError("Nätverket svarade inte.");
+      setError(t("ai.offline"));
     } finally {
       setBusy(false);
     }
@@ -155,7 +149,7 @@ export function AiPanel() {
         const problem = await response.json().catch(() => null);
         setError(
           [problem?.error, ...(problem?.issues ?? [])].filter(Boolean).join(" · ") ||
-            `Servern svarade ${response.status}.`,
+            t("ai.serverStatus", { status: response.status }),
         );
         return;
       }
@@ -253,7 +247,7 @@ export function AiPanel() {
       ];
       historyRef.current = [...historyRef.current, ...turns].slice(-8);
     } catch {
-      setError("Assistenten är tillfälligt otillgänglig. Verktyget fungerar utan den.");
+      setError(t("ai.unavailable"));
     } finally {
       setBusy(false);
       setActiveTool(null);
@@ -267,8 +261,10 @@ export function AiPanel() {
         className="blueprint absolute bottom-4 left-1/2 flex w-[min(540px,88%)] -translate-x-1/2 items-center gap-3 bg-white px-3 py-2 text-left shadow-sm hover:border-accent"
       >
         <Sparkle />
-        <span className="flex-1 text-sm text-muted">Fråga om placering, kapacitet eller pris…</span>
-        {variants.length > 0 ? <Tag tone="accent">{variants.length} förslag</Tag> : null}
+        <span className="flex-1 text-sm text-muted">{t("ai.placeholder")}</span>
+        {variants.length > 0 ? (
+          <Tag tone="accent">{t("ai.variantCount", { count: variants.length })}</Tag>
+        ) : null}
       </button>
     );
   }
@@ -277,11 +273,11 @@ export function AiPanel() {
     <div className="absolute inset-x-0 bottom-0 max-h-[62%] overflow-y-auto border-t border-divider bg-white p-3 shadow-[0_-6px_18px_rgba(0,0,0,0.06)]">
       <div className="mb-2 flex items-center gap-3">
         <Sparkle />
-        <h2 className="kicker">Assistent</h2>
+        <h2 className="kicker">{t("ai.title")}</h2>
 
-        {aiConfigured === false ? <Tag tone="warn">Ingen API-nyckel</Tag> : null}
+        {aiConfigured === false ? <Tag tone="warn">{t("ai.noApiKey")}</Tag> : null}
         <Button variant="ghost" size="sm" className="ml-auto" onClick={() => toggleAi(false)}>
-          Fäll ihop ▾
+          {t("diag.collapse")} ▾
         </Button>
       </div>
 
@@ -292,33 +288,29 @@ export function AiPanel() {
       ) : null}
       {queued ? (
         <p className="mb-2 border border-accent px-3 py-2 text-xs text-accent">
-          Underlaget är inskickat. Du får besked uppe till vänster när förslaget står — rita
-          vidare under tiden.
+          {t("ai.queued")}
         </p>
       ) : null}
       {scaleVerified === false ? (
         <p className="mb-2 max-w-3xl border border-warn px-3 py-2 text-xs leading-relaxed text-warn">
-          Skalan är inte belagd: assistenten hittade inget mått på ritningen att skala efter, så
-          hallens mått är en gissning. Skriv ett känt mått så räknar den om.
+          {t("ai.scaleUnverified")}
         </p>
       ) : null}
       {text ? <p className="mb-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed">{text}</p> : null}
       {!busy && !text && trace ? (
         <div className="mb-3 max-w-3xl border border-divider bg-paper px-3 py-2 text-xs leading-relaxed text-muted">
           <p className="mb-1">
-            Assistenten avslutade utan att skriva något svar
             {trace.stopReason === "max_rounds"
-              ? ` — den nådde taket på ${trace.rounds} arbetsrundor`
-              : ""}
-            .
+              ? t("ai.noAnswerMaxRounds", { rounds: trace.rounds })
+              : t("ai.noAnswer")}
           </p>
           {trace.steps.length === 0 ? (
-            <p>Inga verktyg anropades.</p>
+            <p>{t("ai.noTools")}</p>
           ) : (
             <ul>
               {trace.steps.slice(-6).map((step, index) => (
                 <li key={index} className={step.ok ? "" : "text-danger"}>
-                  {step.ok ? "✓" : "✕"} {toolLabel(step.name)}
+                  {step.ok ? "✓" : "✕"} {toolLabel(step.name, t)}
                   {step.error ? ` — ${step.error}` : ""}
                 </li>
               ))}
@@ -335,22 +327,21 @@ export function AiPanel() {
           <div className="mb-1 flex items-center gap-2">
             <Spinner />
             <span>
-              {activeTool ? `${capitalise(toolLabel(activeTool))}…` : "Tänker…"}{" "}
+              {activeTool ? `${capitalise(toolLabel(activeTool, t))}…` : t("ai.thinking")}{" "}
               <span className="num text-muted">{elapsed} s</span>
             </span>
           </div>
           {activity.length > 0 ? (
             <ul className="text-muted">
               {activity.slice(-6).map((name, index) => (
-                <li key={index}>✓ {toolLabel(name)}</li>
+                <li key={index}>✓ {toolLabel(name, t)}</li>
               ))}
             </ul>
           ) : null}
           {thinking ? <p className="mt-1 text-muted">{thinking}</p> : null}
           {elapsed > 45 ? (
             <p className="mt-1 text-muted">
-              Underlag tar tid att läsa. Nästa gång kan du välja Bygg i bakgrunden och rita vidare
-              under tiden.
+              {t("ai.slowHint")}
             </p>
           ) : null}
         </div>
@@ -384,9 +375,9 @@ export function AiPanel() {
 
       {!busy && (files.length > 0 || (variants.length === 0 && !text)) ? (
         <div className="mb-3 flex flex-wrap gap-2">
-          {(files.length > 0 ? FILE_PROMPTS : PROMPTS).map((prompt) => (
-            <Button key={prompt} size="sm" onClick={() => send(prompt)}>
-              {prompt}
+          {(files.length > 0 ? FILE_PROMPTS : PROMPTS).map((key) => (
+            <Button key={key} size="sm" onClick={() => send(t(key))}>
+              {t(key)}
             </Button>
           ))}
         </div>
@@ -412,46 +403,44 @@ export function AiPanel() {
             add(e.target.files).finally(() => (element.value = ""));
           }}
           className="hidden"
-          aria-label="Bifoga ritning eller bild"
+          aria-label={t("ai.attachLabel")}
         />
         <Button
           type="button"
           size="sm"
-          title="Bifoga ritning över lokalen eller bild på flödet (png, jpg, pdf)"
+          title={t("ai.attachTitle")}
           disabled={busy || reading || files.length >= MAX_ATTACHMENTS}
           onClick={() => fileInput.current?.click()}
           className="px-3"
         >
-          {reading ? "Läser…" : "Bifoga"}
+          {reading ? t("ai.reading") : t("ai.attach")}
         </Button>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={
-            files.length
-              ? "Vad ska jag göra med filen?"
-              : "Fråga om placering, kapacitet eller pris…"
+files.length ? t("ai.filePlaceholder") : t("ai.placeholder")
           }
           className="flex-1 border border-divider px-3 py-2 text-sm outline-none focus:border-accent"
         />
         {files.length > 0 ? (
           <Button
             type="button"
-            title="Assistenten arbetar i bakgrunden och säger till när förslaget står"
+            title={t("ai.backgroundTitle")}
             disabled={busy}
             onClick={queue}
           >
-            Bygg i bakgrunden
+            {t("ai.background")}
           </Button>
         ) : null}
         <Button type="submit" variant="primary" disabled={busy || !input.trim()}>
-          {busy ? "Arbetar…" : "Skicka"}
+          {busy ? t("auth.busy") : t("ai.send")}
         </Button>
       </form>
 
       {preview ? (
         <p className="mt-2 text-[11px] text-muted">
-          Förhandsgranskar “{preview.name}”. Klicka Förhandsgranska igen för att gå tillbaka.
+          {t("ai.previewing", { name: preview.name })}
         </p>
       ) : null}
     </div>
@@ -471,11 +460,12 @@ function VariantCard({
   onPreview: () => void;
   onApply: () => void;
 }) {
+  const t = useT();
   const before = computeLayout(current);
   const after = computeLayout(variant.config);
 
-  const diff = (a: number, b: number, unit: string) =>
-    a === b ? `Oförändrat (${a}${unit})` : `${a}${unit} → ${b}${unit}`;
+  const diff = (a: number, b: number, format: (n: number) => string) =>
+    a === b ? t("ai.variant.unchanged", { value: format(a) }) : `${format(a)} → ${format(b)}`;
 
   const errorsBefore = before.diagnostics.filter((d) => d.severity === "error").length;
   const errorsAfter = after.diagnostics.filter((d) => d.severity === "error").length;
@@ -490,46 +480,55 @@ function VariantCard({
 
       <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
         <span className="num">
-          Längd{" "}
-          {diff(
-            Number(meters(before.metrics.totalLengthMm)),
-            Number(meters(after.metrics.totalLengthMm)),
-            " m",
-          )}
+          {t("ai.variant.length", {
+            diff: diff(
+              Number(meters(before.metrics.totalLengthMm)),
+              Number(meters(after.metrics.totalLengthMm)),
+              (n) => `${n} m`,
+            ),
+          })}
         </span>
         <span className="num">
-          Kapacitet {diff(before.metrics.throughputPerHour, after.metrics.throughputPerHour, " pkt/h")}
+          {t("ai.variant.capacity", {
+            diff: diff(before.metrics.throughputPerHour, after.metrics.throughputPerHour, (n) =>
+              t("quote.perHour", { count: n }),
+            ),
+          })}
         </span>
         <span className={errorsAfter + warnAfter < errorsBefore + warnBefore ? "text-accent" : ""}>
-          Anmärkningar {errorsBefore + warnBefore} → {errorsAfter + warnAfter}
+          {t("ai.variant.issues", {
+            before: errorsBefore + warnBefore,
+            after: errorsAfter + warnAfter,
+          })}
         </span>
       </div>
 
       <div className="flex gap-2">
         <Button size="sm" active={previewing} onClick={onPreview}>
-          {previewing ? "Visar" : "Förhandsgranska"}
+          {previewing ? t("ai.variant.showing") : t("ai.variant.preview")}
         </Button>
         <Button size="sm" variant="primary" onClick={onApply}>
-          Använd
+          {t("ai.variant.apply")}
         </Button>
       </div>
     </div>
   );
 }
 
-function toolLabel(name: string): string {
-  const labels: Record<string, string> = {
-    get_machine_library: "maskinbiblioteket",
-    get_current_layout: "layoutkontroll",
-    add_machine: "lägger till maskin",
-    remove_machine: "tar bort maskin",
-    set_hall: "hallmått",
-    estimate_price: "prisberäkning",
-    clear_line: "tömmer linjen",
-    draw_hall: "ritar upp lokalen",
-    propose_variant: "sparar förslag",
-  };
-  return labels[name] ?? name;
+const TOOLS = new Set([
+  "get_machine_library",
+  "get_current_layout",
+  "add_machine",
+  "remove_machine",
+  "set_hall",
+  "estimate_price",
+  "clear_line",
+  "draw_hall",
+  "propose_variant",
+]);
+
+function toolLabel(name: string, t: ReturnType<typeof useT>): string {
+  return TOOLS.has(name) ? t(`ai.tool.${name}`) : name;
 }
 
 function capitalise(text: string): string {

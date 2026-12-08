@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useConfigStore } from "@/store/useConfigStore";
 import { ProposalDialog } from "./ProposalDialog";
 import { HistoryDialog } from "./HistoryDialog";
+import { startTour } from "./Tour";
 import { AuthDialog, type SessionUser } from "./AuthDialog";
 import { Button, Segmented } from "./ui";
 import { LOCALES, LOCALE_SHORT, useLocale, useT } from "@/lib/i18n";
@@ -20,7 +21,7 @@ export function Topbar({
   autoOpenLogin?: boolean;
   onLoginHandled?: () => void;
 }) {
-  const { config, past, future, undo, redo, update, setScreen } = useConfigStore();
+  const { config, past, future, undo, redo, update, setScreen, screen } = useConfigStore();
   const locale = useLocale();
   const setLocale = useConfigStore((s) => s.setLocale);
   const t = useT();
@@ -115,6 +116,16 @@ export function Topbar({
         >
           ↷
         </button>
+        {/* Guiden går att starta om när som helst. */}
+        {screen === "configurator" ? (
+          <button
+            onClick={startTour}
+            title={t("tour.restart")}
+            className="flex items-center gap-1 border border-paper/30 px-2 py-0.5 text-xs text-paper/80 hover:border-paper hover:text-paper"
+          >
+            <span aria-hidden>?</span> {t("tour.button")}
+          </button>
+        ) : null}
 
         {/*
           * Språkväljaren står först bland reglagen: den som inte förstår

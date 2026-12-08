@@ -21,6 +21,7 @@ import type { PriceResult, Role } from "@/lib/server/pricing";
 import type { Dimension } from "@/lib/types";
 import { dimensionLength } from "@/lib/dimensions";
 import { requiredLengthMm } from "@/lib/packageLength";
+import { displayY, storedY } from "@/lib/coords";
 
 /**
  * Det markerade objektet. Visas i högerpanelen i stället för ytan så länge
@@ -58,6 +59,8 @@ export function Inspector({
     removeDrawn,
     updateDrawn,
     nudge,
+    moveMachine,
+    setLength,
   } = useConfigStore();
 
   const placement =
@@ -128,12 +131,27 @@ export function Inspector({
               ] as const
             ).map(([label, key]) => (
               <Field key={key} label={`${label} m`}>
+                {/* Y räknas från hallens nedre kant: se lib/coords. */}
                 <NumberInput
-                  value={meters(drawn[key])}
+                  value={meters(
+                    key === "y"
+                      ? displayY(drawn, config.hall.widthMm)
+                      : drawn[key],
+                  )}
                   onCommit={(raw) => {
                     const mm = parseMeters(raw);
-                    if (mm !== null)
-                      updateDrawn(drawn.id, { [key]: Math.max(0, mm) });
+                    if (mm === null) return;
+                    if (key === "y")
+                      updateDrawn(drawn.id, {
+                        y: storedY(mm, drawn.w, config.hall.widthMm),
+                      });
+                    else if (key === "w")
+                      // Höjden växer uppåt: nedre kanten står kvar.
+                      updateDrawn(drawn.id, {
+                        w: Math.max(0, mm),
+                        y: drawn.y + drawn.w - Math.max(0, mm),
+                      });
+                    else updateDrawn(drawn.id, { [key]: Math.max(0, mm) });
                   }}
                 />
               </Field>
@@ -285,6 +303,18 @@ export function Inspector({
             value={`${meters(placement.size.lengthMm)} × ${meters(placement.size.widthMm)} × ${meters(placement.size.heightMm)} m`}
           />
           {/*
+            Ställbar längd: rullbanan och andra maskiner som byggs i
+            sektioner. Granskningen bad om det; längden gick förut bara att
+            få genom att byta utförande.
+          */}
+          {item && placement.machine.parametricLength ? (
+            <LengthControl
+              lengthMm={placement.size.lengthMm}
+              range={placement.machine.parametricLength}
+              onSet={(mm) => setLength(item.instanceId, mm)}
+            />
+          ) : null}
+          {/*
             Längden ur paketet: för maskiner där admin sagt att den följer
             paketet står vad paketet kräver, och en knapp som ställer in det.
           */}
@@ -312,10 +342,50 @@ export function Inspector({
               </Button>
             </div>
           ) : null}
-          <Row
-            label={t("inspector.position")}
-            value={`${meters(placement.bbox.x)} , ${meters(placement.bbox.y)} m`}
-          />
+          {/*
+            Positionen går att skriva in, räknad från hallens nedre vänstra
+            hörn till maskinens nedre vänstra hörn (se lib/coords).
+          */}
+          {item ? (
+            <div className="grid grid-cols-2 gap-2 border-b border-divider/60 py-1.5">
+              {(["x", "y"] as const).map((axis) => (
+                <Field
+                  key={axis}
+                  label={`${t(axis === "x" ? "inspector.posX" : "inspector.posY")} m`}
+                >
+                  <NumberInput
+                    value={meters(
+                      axis === "x"
+                        ? placement.bbox.x
+                        : displayY(placement.bbox, config.hall.widthMm),
+                    )}
+                    onCommit={(raw) => {
+                      const mm = parseMeters(raw);
+                      if (mm === null) return;
+                      const target =
+                        axis === "x"
+                          ? mm
+                          : storedY(mm, placement.bbox.w, config.hall.widthMm);
+                      const delta = target - placement.bbox[axis];
+                      const base = item.pos ?? {
+                        x: placement.bbox.x,
+                        y: placement.bbox.y,
+                      };
+                      moveMachine(item.instanceId, {
+                        ...base,
+                        [axis]: base[axis] + delta,
+                      });
+                    }}
+                  />
+                </Field>
+              ))}
+            </div>
+          ) : (
+            <Row
+              label={t("inspector.position")}
+              value={`${meters(placement.bbox.x)} , ${meters(displayY(placement.bbox, config.hall.widthMm))} m`}
+            />
+          )}
           {item ? (
             <div className="flex items-center justify-between gap-2 border-b border-divider/60 py-1.5 text-[13px]">
               <span className="text-muted">{t("inspector.rotation")}</span>
@@ -432,6 +502,7 @@ export function Inspector({
                       type="radio"
                       name={`variant-${item.instanceId}`}
                       checked={
+                        item.lengthMm == null &&
                         (item.variantId ??
                           placement.machine.variants![0].id) === variant.id
                       }
@@ -748,6 +819,63 @@ function DimensionInspector({ dimension }: { dimension: Dimension }) {
       >
         {t("area.remove")}
       </Button>
+    </div>
+  );
+}
+
+/** Längden i meter, med knappar för en halvmeter i taget. */
+function LengthControl({
+  lengthMm,
+  range,
+  onSet,
+}: {
+  lengthMm: number;
+  range: { minMm: number; maxMm: number };
+  onSet: (mm: number) => void;
+}) {
+  const t = useT();
+  const clamp = (mm: number) => Math.min(range.maxMm, Math.max(range.minMm, mm));
+  const step = 500;
+  return (
+    <div className="border-b border-divider/60 py-1.5 text-[13px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted">{t("inspector.length")}</span>
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            className="h-7 w-7 p-0"
+            title={t("inspector.lengthLess")}
+            disabled={lengthMm <= range.minMm}
+            onClick={() => onSet(clamp(lengthMm - step))}
+          >
+            −
+          </Button>
+          <div className="w-[72px]">
+            <NumberInput
+              value={meters(lengthMm)}
+              onCommit={(raw) => {
+                const mm = parseMeters(raw);
+                if (mm !== null) onSet(clamp(mm));
+              }}
+            />
+          </div>
+          <Button
+            size="sm"
+            className="h-7 w-7 p-0"
+            title={t("inspector.lengthMore")}
+            disabled={lengthMm >= range.maxMm}
+            onClick={() => onSet(clamp(lengthMm + step))}
+          >
+            +
+          </Button>
+        </div>
+      </div>
+      <p className="mt-0.5 text-right text-[11px] text-muted">
+        {t("inspector.lengthRange", {
+          min: meters(range.minMm),
+          max: meters(range.maxMm),
+        })}
+      </p>
     </div>
   );
 }

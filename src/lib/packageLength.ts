@@ -42,6 +42,14 @@ export function fitToPackage(
   const need = requiredLengthMm(machine, product);
   if (need === null) return null;
 
+  /*
+   * Steglös längd först: en rullbana byggs i sektioner och kan få exakt den
+   * längd paketet kräver. Annars det kortaste utförande som räcker.
+   */
+  const range = machine.parametricLength;
+  if (range)
+    return { lengthMm: Math.min(range.maxMm, Math.max(range.minMm, need)) };
+
   const variants = machine.variants ?? [];
   if (variants.length > 0) {
     const sorted = [...variants].sort(
@@ -50,14 +58,6 @@ export function fitToPackage(
     // Det kortaste som räcker; räcker inget, det längsta som finns.
     const fits = sorted.find((v) => v.footprint.lengthMm >= need);
     return { variantId: (fits ?? sorted[sorted.length - 1]).id };
-  }
-
-  // Steglös längd gäller bara en maskin utan uppmätt modell, se solver.
-  const range = machine.parametricLength;
-  if (range && !machine.model) {
-    return {
-      lengthMm: Math.min(range.maxMm, Math.max(range.minMm, need)),
-    };
   }
   return null;
 }

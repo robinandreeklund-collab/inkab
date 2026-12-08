@@ -2,17 +2,16 @@
 
 import { useState, type ReactNode } from "react";
 import { useConfigStore } from "@/store/useConfigStore";
-import { CATEGORY_LABEL } from "@/lib/library";
 import { meters, parseMeters } from "@/lib/format";
 import { suggestTruckZone } from "@/lib/solver";
 import { nextName } from "@/lib/drawing";
 import { ZONES, zoneDef } from "@/lib/zones";
 import { OBJECTS, objectDef } from "@/lib/objects";
 import { drawnLook } from "@/lib/drawnStyle";
-import { MACHINE_DRAG_TYPE } from "@/lib/dragTypes";
 import { dimensionLength } from "@/lib/dimensions";
 import { clampTo, HALL_LIMITS, setProductValue } from "@/lib/limits";
 import { useT } from "@/lib/i18n";
+import { displayY, storedY } from "@/lib/coords";
 import {
   Button,
   cx,
@@ -20,14 +19,13 @@ import {
   Field,
   NumberInput,
   Segmented,
-  Tag,
   Tip,
+  SeverityIcon,
 } from "./ui";
-import { MachineThumb } from "./MachineThumb";
 import { toolHelp } from "./toolHelp";
 import type { Area } from "@/lib/areas";
 import type { SectionId } from "@/store/useConfigStore";
-import type { DrawnKind, Machine, MachineCategory } from "@/lib/types";
+import type { DrawnKind } from "@/lib/types";
 import type { Tool } from "@/store/useConfigStore";
 
 /**
@@ -154,13 +152,14 @@ function PlantArea() {
   const { config, library } = useConfigStore();
   return (
     <>
-      <Section
-        id="machines"
-        title={t("area.machines.title")}
-        meta={t("nav.status.machines", { count: library.machines.length })}
-      >
-        <MachinesArea />
-      </Section>
+      {/*
+        Katalogen har flyttat till menyn överst (LibraryBar), så att den står
+        kvar medan man drar in maskin efter maskin. Här står bara en pil dit.
+      */}
+      <p className="mb-2 flex gap-2 border border-dashed border-accent/60 bg-accent/5 px-2.5 py-2 text-[12px] leading-relaxed">
+        <span aria-hidden className="text-accent">↑</span>
+        <span>{t("area.machines.inBar", { count: library.machines.length })}</span>
+      </p>
       <Section
         id="line"
         title={t("area.line.title")}
@@ -396,9 +395,10 @@ function WallsArea() {
  */
 function ZonesArea() {
   const t = useT();
-  const { config, layout, zoneKind, setZoneKind, tool, addDrawn } =
+  const { config, layout, zoneKind, setZoneKind, tool, setTool, addDrawn } =
     useConfigStore();
   const active = zoneDef(zoneKind);
+  const drawing = tool === "zone";
 
   /*
    * Lägger zonen på en rimlig plats i stället för att låta kunden rita den.
@@ -453,9 +453,27 @@ function ZonesArea() {
         <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
           {t(active.hintKey)}
         </p>
-        <Button size="sm" className="mt-1.5 w-full" onClick={place}>
-          + {t("sidebar.addZone", { zone: t(active.labelKey) })}
-        </Button>
+        {/*
+          Rita in zon står bland valen, inte bara i verktygsraden. Verktyget
+          står kvar efter varje zon, med samma sort, tills man trycker Esc —
+          så ritas en truckgång runt en hel linje utan att sorten väljs om.
+        */}
+        <div className="mt-1.5 grid grid-cols-2 gap-1">
+          <Button
+            size="sm"
+            variant={drawing ? "primary" : undefined}
+            aria-pressed={drawing}
+            onClick={() => setTool(drawing ? "select" : "zone")}
+          >
+            ✎ {t(drawing ? "area.zones.drawing" : "area.zones.draw")}
+          </Button>
+          <Button size="sm" onClick={place}>
+            + {t("sidebar.addZone", { zone: t(active.labelKey) })}
+          </Button>
+        </div>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+          {t("area.zones.drawHelp")}
+        </p>
       </Block>
 
       <Block title={t("area.tools")}>
@@ -630,11 +648,24 @@ function UnderlayArea() {
               />
             </Field>
             <Field label={`${t("inspector.posY")} m`}>
+              {/* Från hallens nedre kant, som alla positioner (lib/coords). */}
               <NumberInput
-                value={meters(underlay.y)}
+                value={meters(
+                  displayY(
+                    { y: underlay.y, w: underlay.widthMm * underlay.aspect },
+                    config.hall.widthMm,
+                  ),
+                )}
                 onCommit={(raw) => {
                   const mm = parseMeters(raw);
-                  if (mm !== null) setUnderlay({ y: mm });
+                  if (mm !== null)
+                    setUnderlay({
+                      y: storedY(
+                        mm,
+                        underlay.widthMm * underlay.aspect,
+                        config.hall.widthMm,
+                      ),
+                    });
                 }}
               />
             </Field>
@@ -679,87 +710,6 @@ function UnderlayArea() {
 }
 
 /* ── Anläggningen ──────────────────────────────────────────────────────── */
-
-function MachinesArea() {
-  const t = useT();
-  const { library, addMachine, setDraggingMachine } = useConfigStore();
-  const [search, setSearch] = useState("");
-
-  const grouped = library.machines
-    .filter((m) => {
-      const q = search.trim().toLowerCase();
-      return (
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.sku.toLowerCase().includes(q)
-      );
-    })
-    .reduce<Record<string, Machine[]>>((acc, machine) => {
-      (acc[machine.category] ??= []).push(machine);
-      return acc;
-    }, {});
-
-  return (
-    <>
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("sidebar.search")}
-        className="mb-2 w-full border border-divider px-2 py-1 text-sm outline-none focus:border-accent"
-      />
-      <p className="mb-3 text-[11px] text-muted">{t("sidebar.addHint")}</p>
-      <div className="space-y-3">
-        {Object.entries(grouped).map(([category, machines]) => (
-          <div key={category}>
-            <div className="kicker mb-1">
-              {CATEGORY_LABEL[category as MachineCategory]}
-            </div>
-            <div className="space-y-1">
-              {machines.map((machine) => (
-                <button
-                  key={machine.id}
-                  draggable
-                  /*
-                   * Dra maskinen dit den ska, i planen eller i modellvyn, eller
-                   * klicka för att lägga den på ledig yta.
-                   */
-                  onDragStart={(e) => {
-                    setDraggingMachine(machine.id);
-                    e.dataTransfer.setData(MACHINE_DRAG_TYPE, machine.id);
-                    e.dataTransfer.setData("text/plain", machine.name);
-                    e.dataTransfer.effectAllowed = "copy";
-                  }}
-                  onDragEnd={() => setDraggingMachine(null)}
-                  onClick={() => addMachine(machine.id)}
-                  className="blueprint flex w-full cursor-grab items-start gap-2 bg-white p-2 text-left hover:border-accent active:cursor-grabbing"
-                >
-                  <MachineThumb machine={machine} className="mt-0.5 h-8 w-11" />
-                  <div className="min-w-0">
-                    <div className="truncate text-[13px]">{machine.name}</div>
-                    <div className="kicker truncate">
-                      {machine.capacity.packagesPerHour > 0
-                        ? `${machine.capacity.packagesPerHour} pkt/h · `
-                        : ""}
-                      {meters(machine.footprint.lengthMm)} m
-                    </div>
-                    {machine.stepFile ? (
-                      <div className="mt-1">
-                        <Tag tone="accent">STEP</Tag>
-                      </div>
-                    ) : null}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-        {Object.keys(grouped).length === 0 ? (
-          <Empty>{t("sidebar.noMatch")}</Empty>
-        ) : null}
-      </div>
-    </>
-  );
-}
 
 function LineArea() {
   const t = useT();
@@ -825,10 +775,9 @@ function LineArea() {
                     {placement?.machine.name ?? item.machineId}
                   </span>
                   {worst ? (
-                    <span
-                      className={`h-2 w-2 flex-none rounded-full ${worst === "error" ? "bg-danger" : "bg-warn"}`}
-                      title={issues.map((d) => d.title).join(", ")}
-                    />
+                    <span title={issues.map((d) => d.title).join(", ")}>
+                      <SeverityIcon severity={worst} size={12} />
+                    </span>
                   ) : null}
                   <button
                     onClick={(e) => {
@@ -847,11 +796,26 @@ function LineArea() {
         )}
       </Block>
       <Block title={t("area.line.check")}>
-        <p className="mb-2 text-[12px] leading-relaxed">
-          {errors + warnings === 0
-            ? t("area.line.clean")
-            : t("area.line.issues", { errors, warnings })}
-        </p>
+        {errors + warnings === 0 ? (
+          <p className="mb-2 text-[12px] leading-relaxed">
+            {t("area.line.clean")}
+          </p>
+        ) : (
+          <div className="mb-2 space-y-1 text-[12px]">
+            {errors > 0 ? (
+              <p className="flex items-center gap-1.5 text-danger">
+                <SeverityIcon severity="error" size={13} />
+                {t("status.errors", { count: errors })}
+              </p>
+            ) : null}
+            {warnings > 0 ? (
+              <p className="flex items-center gap-1.5 text-warn">
+                <SeverityIcon severity="warning" size={13} />
+                {t("status.warnings", { count: warnings })}
+              </p>
+            ) : null}
+          </div>
+        )}
         {errors + warnings > 0 ? (
           <Button size="sm" onClick={() => toggleDiagnostics(true)}>
             {t("area.line.showIssues")}

@@ -231,7 +231,7 @@ src/
 | R-205 | Ingen truckgata eller hämtzon är ritad | varning |
 | R-207 | Truckgatan ansluter inte till någon av hallens portar | varning |
 | R-107 | Maskinen finns inte i biblioteket | fel |
-| R-301 | Kapaciteten understiger målet | varning |
+| R-301 | Kapaciteten understiger målet (notis tills kunden angett kapacitet, sedan varning med lösningsförslag) | varning |
 | R-302 | Paketets mått ligger utanför maskinens intervall | fel |
 | R-303 | Paketet är för tungt | fel |
 | R-304 | Porten täcker inte hela virkesbreddsintervallet | varning |

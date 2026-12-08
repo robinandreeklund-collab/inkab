@@ -40,6 +40,10 @@ export function ruleBasedSuggestions(
       });
     } else if (fix.kind === "removeMachine") {
       next.line = next.line.filter((i) => i.instanceId !== fix.instanceId);
+    } else if (fix.kind === "setParameter") {
+      const item = next.line.find((i) => i.instanceId === fix.instanceId);
+      if (item)
+        item.parameters = { ...(item.parameters ?? {}), [fix.parameterId]: fix.value };
     }
     suggestions.push({
       id: `r${index + 1}`,

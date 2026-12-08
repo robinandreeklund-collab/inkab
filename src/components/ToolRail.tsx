@@ -175,6 +175,7 @@ export function ToolRail({
 
   return (
     <div
+      data-tour="tools"
       className={cx(
         "absolute top-3 z-10 flex flex-col gap-1",
         side === "left" ? "left-3 items-start" : "right-3 items-end",

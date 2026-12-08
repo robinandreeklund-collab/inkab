@@ -13,6 +13,19 @@ import { isLocale, preferredLocale, type Locale } from "@/lib/i18n/locale";
 import { translate } from "@/lib/i18n/translate";
 import { claimedBox, defaultStartPoint, freeSpot } from "@/lib/solver";
 import { AREA_ORDER, migrateArea, type Area } from "@/lib/areas";
+import {
+  allIds,
+  connectedLine,
+  duplicateIds,
+  existing,
+  removeIds,
+  rotateIds,
+  translateIds,
+  turnCut,
+} from "@/lib/selection";
+import type { ObjectId } from "@/lib/objects";
+import { fitToPackage } from "@/lib/packageLength";
+import { MAX_DRAWN } from "@/lib/drawing";
 
 /**
  * Delarna inuti ett steg. Vilka som står öppna ligger i butiken, inte i
@@ -22,6 +35,8 @@ export type SectionId =
   | "hall"
   | "walls"
   | "zones"
+  | "objects"
+  | "underlay"
   | "machines"
   | "line";
 import { localizeMachines } from "@/lib/machineText";
@@ -60,6 +75,45 @@ const LOG_KEY = "inkab.log.v1";
 const AREAS_KEY = "inkab.areas.v1";
 /** Kundens språkval. Ligger vid sidan av konfigurationen: det är en läsare, inte en anläggning. */
 const LOCALE_KEY = "inkab.locale";
+/** Planritningen som underlag. Se Underlay. */
+const UNDERLAY_KEY = "inkab.underlay.v1";
+
+/**
+ * Kundens egen planritning, inlagd under layouten.
+ *
+ * Verktyget ritar med räta vinklar, och en lokal med sneda väggar, pelare
+ * i rader och maskiner som redan står är mycket att rita av för hand. Med
+ * ritningen som underlag syns allt det direkt, och kunden ritar in det som
+ * regelverket ska känna till — en vinklad vägg, pelarna — ovanpå.
+ *
+ * Underlaget ligger i webbläsaren och inte i konfigurationen: en bild är för
+ * stor för en delningslänk, och den är kundens egen. Den följer inte med
+ * offerten.
+ */
+export type Underlay = {
+  /** Bilden som data-URL. */
+  src: string;
+  name: string;
+  /** Övre vänstra hörnet i hallen, mm. */
+  x: number;
+  y: number;
+  /** Hur bred bilden är i hallen, mm. Höjden följer bildens proportioner. */
+  widthMm: number;
+  /** Bildens proportioner, höjd / bredd. */
+  aspect: number;
+  opacity: number;
+};
+
+function persistUnderlay(underlay: Underlay | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (underlay)
+      window.localStorage.setItem(UNDERLAY_KEY, JSON.stringify(underlay));
+    else window.localStorage.removeItem(UNDERLAY_KEY);
+  } catch {
+    // En stor bild ryms inte alltid; den gäller då bara sessionen ut.
+  }
+}
 
 /*
  * Ritverktygen.
@@ -68,7 +122,7 @@ const LOCALE_KEY = "inkab.locale";
  * zonverktyg, och vilken sorts zon man ritar står i `zoneKind`. Den som vill
  * lägga till en sorts zon lägger en rad i lib/zones, inte ett verktyg här.
  */
-export type Tool = "select" | "wall" | "door" | "zone" | "measure";
+export type Tool = "select" | "wall" | "door" | "zone" | "object" | "measure";
 /*
  * Två vyer: ritningen och modellen.
  *
@@ -104,7 +158,21 @@ type State = {
   tool: Tool;
   /** Sorts zon som zonverktyget ritar. Se lib/zones. */
   zoneKind: ZoneId;
+  /** Sorts objekt som objektverktyget ställer ut. Se lib/objects. */
+  objectKind: ObjectId;
+  /**
+   * Det som är markerat, i den ordning det markerades.
+   *
+   * Förut kunde bara ett objekt vara markerat. `selectedId` finns kvar som
+   * det senast markerade — inspektorn, handtagen och tangenterna som gäller
+   * ett objekt utgår från det — medan flytt, vridning och borttagning
+   * gäller hela markeringen.
+   */
+  selectedIds: string[];
   selectedId: string | null;
+  /** Flödespilarna på maskinerna i planen. Se CadView. */
+  showFlow: boolean;
+  underlay: Underlay | null;
   inspectorOpen: boolean;
   aiOpen: boolean;
   diagnosticsOpen: boolean;
@@ -146,7 +214,36 @@ type Actions = {
   setZoneKind: (zone: ZoneId) => void;
   /** Byter sort på en redan ritad zon, och döper om den om namnet var det förvalda. */
   setDrawnZone: (id: string, zone: ZoneId, label?: string) => void;
-  select: (id: string | null) => void;
+  /**
+   * Markerar ett objekt. Med `toggle` läggs det till eller tas bort ur
+   * markeringen i stället för att ersätta den — skift- och ctrl-klick.
+   */
+  select: (id: string | null, options?: { toggle?: boolean }) => void;
+  /** Ersätter markeringen. Med `add` läggs de till det som redan är markerat. */
+  selectMany: (ids: string[], options?: { add?: boolean }) => void;
+  selectAll: () => void;
+  /** Markerar hela linjen som maskinen står i. */
+  selectLine: (instanceId: string) => void;
+  /**
+   * Ett drag är ett steg att ångra.
+   *
+   * Mellan början och slut skrivs ändringarna in utan att lägga sig i
+   * historiken; när draget släpps blir hela draget ett enda steg. Förut blev
+   * varje musrörelse ett eget steg, och en förflyttning krävde tjugo Ctrl+Z.
+   */
+  beginGesture: () => void;
+  endGesture: () => void;
+  /** Flyttar allt markerat. Under ett drag räknat från dragets början. */
+  moveSelection: (delta: Vec2) => void;
+  /** Vrider allt markerat som en enhet, ett kvarts varv per steg. */
+  turnSelection: (steps: number) => void;
+  removeSelection: () => void;
+  /** Kopierar det markerade och markerar kopian. */
+  duplicateSelection: () => void;
+  toggleFlow: () => void;
+  /** Lägger in, ändrar eller (med null) tar bort planritningen. */
+  setUnderlay: (underlay: Partial<Underlay> | null) => void;
+  setObjectKind: (object: ObjectId) => void;
   toggleInspector: () => void;
   toggleAi: (open?: boolean) => void;
   toggleDiagnostics: (open?: boolean) => void;
@@ -194,6 +291,8 @@ type Actions = {
   turnMachine: (instanceId: string, steps: number) => void;
   mirrorMachine: (instanceId: string) => void;
   setLength: (instanceId: string, lengthMm: number) => void;
+  /** Ställer in maskinens längd efter paketet. Se lib/packageLength. */
+  fitMachineToPackage: (instanceId: string) => void;
   /** Kundens anteckning om maskinen. Tom text tar bort den. */
   setNote: (instanceId: string, note: string) => void;
   setParameter: (
@@ -290,6 +389,8 @@ let sourceMachines: Machine[] = BUILTIN_LIBRARY.machines;
 
 export const useConfigStore = create<State & Actions>((set, get) => {
   const initial = defaultConfig();
+  /** Konfigurationen när pågående drag började, eller null. Se beginGesture. */
+  let gestureBase: Configuration | null = null;
 
   /**
    * Skriver en rad utan att röra ångra-historiken. Loggen är inte en del av
@@ -310,6 +411,11 @@ export const useConfigStore = create<State & Actions>((set, get) => {
 
   const commit = (next: Configuration) => {
     const { config, past, library } = get();
+    if (gestureBase) {
+      // Mitt i ett drag: syns direkt, sparas och loggas när draget släpps.
+      set({ config: next, layout: computeLayout(next, library, t()) });
+      return;
+    }
     set({
       config: next,
       layout: computeLayout(next, library, t()),
@@ -328,6 +434,15 @@ export const useConfigStore = create<State & Actions>((set, get) => {
     if (changed) note(changed);
   };
 
+  /** Släpper borttagna objekt ur markeringen. */
+  const forget = (ids: string[]) => {
+    const selectedIds = get().selectedIds.filter((s) => !ids.includes(s));
+    set({
+      selectedIds,
+      selectedId: selectedIds[selectedIds.length - 1] ?? null,
+    });
+  };
+
   return {
     config: initial,
     layout: computeLayout(initial),
@@ -340,7 +455,11 @@ export const useConfigStore = create<State & Actions>((set, get) => {
     view: "2d",
     tool: "select",
     zoneKind: "truck",
+    objectKind: "pillar",
+    selectedIds: [],
     selectedId: null,
+    showFlow: true,
+    underlay: null,
     /*
      * Högerpanelen är öppen från början: den visar ytan man arbetar med, och
      * det är där man ser vad som ska göras. Den kan fällas in (F).
@@ -364,19 +483,124 @@ export const useConfigStore = create<State & Actions>((set, get) => {
     setView: (view) => set({ view }),
     setTool: (tool) => set({ tool }),
     setZoneKind: (zoneKind) => set({ zoneKind, tool: "zone" }),
-    select: (selectedId) =>
+    select: (id, options) =>
       // Att markera något är att vilja se det. Panelen fälls ut av sig själv
       // och kan fällas ihop igen; nästa markering öppnar den på nytt.
-      set((state) => ({
-        selectedId,
-        inspectorOpen: selectedId ? true : state.inspectorOpen,
-      })),
+      set((state) => {
+        if (!id) return { selectedIds: [], selectedId: null };
+        if (options?.toggle) {
+          const selectedIds = state.selectedIds.includes(id)
+            ? state.selectedIds.filter((s) => s !== id)
+            : [...state.selectedIds, id];
+          return {
+            selectedIds,
+            selectedId: selectedIds[selectedIds.length - 1] ?? null,
+            inspectorOpen: true,
+          };
+        }
+        return { selectedIds: [id], selectedId: id, inspectorOpen: true };
+      }),
+    selectMany: (ids, options) =>
+      set((state) => {
+        const selectedIds = [
+          ...new Set([...(options?.add ? state.selectedIds : []), ...ids]),
+        ];
+        return {
+          selectedIds,
+          selectedId: selectedIds[selectedIds.length - 1] ?? null,
+          inspectorOpen: selectedIds.length ? true : state.inspectorOpen,
+        };
+      }),
+    selectAll: () => get().selectMany(allIds(get().config)),
+    selectLine: (instanceId) => {
+      const ids = connectedLine(get().layout, instanceId);
+      if (ids.length === 0) return;
+      // Maskinen man pekade på blir den som inspektorn visar.
+      get().selectMany([...ids.filter((i) => i !== instanceId), instanceId]);
+    },
+    beginGesture: () => {
+      gestureBase = get().config;
+    },
+    endGesture: () => {
+      const base = gestureBase;
+      gestureBase = null;
+      const { config, past, library } = get();
+      if (!base || base === config) return;
+      set({ past: [...past, base].slice(-HISTORY_LIMIT), future: [] });
+      persist(config);
+      const changed = describeChange(
+        base,
+        config,
+        (machineId) => getMachine(machineId, library)?.name ?? machineId,
+      );
+      if (changed) note(changed);
+    },
+    moveSelection: (delta) => {
+      const ids = get().selectedIds;
+      if (ids.length === 0) return;
+      const from = gestureBase ?? get().config;
+      get().update((d) => translateIds(d, ids, delta, from));
+    },
+    turnSelection: (steps) => {
+      const ids = get().selectedIds;
+      if (ids.length === 0) return;
+      const layout = get().layout;
+      get().update((d) => rotateIds(d, layout, ids, steps));
+    },
+    removeSelection: () => {
+      const ids = get().selectedIds;
+      if (ids.length === 0) return;
+      get().update((d) => removeIds(d, ids));
+      set({ selectedIds: [], selectedId: null });
+    },
+    duplicateSelection: () => {
+      const { selectedIds, library } = get();
+      if (selectedIds.length === 0) return;
+      let made: string[] = [];
+      get().update((d) => {
+        made = duplicateIds(
+          d,
+          selectedIds,
+          { x: 1000, y: 1000 },
+          (machineId) => !!getMachine(machineId, library)?.aux,
+        );
+        // Samma tak som schemat: en kopia får inte göra underlaget ogiltigt.
+        d.line = d.line.slice(0, 40);
+        d.drawn = d.drawn.slice(0, MAX_DRAWN);
+      });
+      const kept = existing(get().config, made);
+      if (kept.length) get().selectMany(kept);
+    },
+    toggleFlow: () => set((s) => ({ showFlow: !s.showFlow })),
+    setUnderlay: (patch) => {
+      const current = get().underlay;
+      const underlay =
+        patch === null
+          ? null
+          : current
+            ? { ...current, ...patch }
+            : patch.src
+              ? ({
+                  name: "",
+                  x: 0,
+                  y: 0,
+                  widthMm: get().config.hall.lengthMm,
+                  aspect: 1,
+                  opacity: 0.5,
+                  ...patch,
+                } as Underlay)
+              : null;
+      set({ underlay });
+      persistUnderlay(underlay);
+    },
+    setObjectKind: (objectKind) => set({ objectKind, tool: "object" }),
     toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
     toggleAi: (open) => set((s) => ({ aiOpen: open ?? !s.aiOpen })),
     toggleDiagnostics: (open) =>
       set((s) => ({ diagnosticsOpen: open ?? !s.diagnosticsOpen })),
     toggleZones: () => set((s) => ({ showZones: !s.showZones })),
-    setArea: (area) => set({ area, selectedId: null, inspectorOpen: true }),
+    setArea: (area) =>
+      set({ area, selectedId: null, selectedIds: [], inspectorOpen: true }),
     toggleSection: (id) =>
       set((state) => ({
         openSections: state.openSections.includes(id)
@@ -452,6 +676,7 @@ export const useConfigStore = create<State & Actions>((set, get) => {
           past: [],
           future: [],
           selectedId: null,
+          selectedIds: [],
         });
         persist(next);
         /*
@@ -495,6 +720,14 @@ export const useConfigStore = create<State & Actions>((set, get) => {
       // inte tyst byta maskin.
       const item = lineItem(machineId);
       if (machine.variants?.length) item.variantId = machine.variants[0].id;
+      /*
+       * En maskin vars längd följer paketet får rätt längd direkt: det
+       * kortaste utförande som rymmer paketet, eller en steglös längd. Det är
+       * därför paketet anges före maskinerna.
+       */
+      const fitted = fitToPackage(machine, get().config.product);
+      if (fitted?.variantId) item.variantId = fitted.variantId;
+      if (fitted?.lengthMm) item.lengthMm = fitted.lengthMm;
 
       /*
        * Var maskinen hamnar: på ledig yta till höger om det som redan står.
@@ -530,7 +763,7 @@ export const useConfigStore = create<State & Actions>((set, get) => {
       get().update((d) => {
         d.line = d.line.filter((i) => i.instanceId !== instanceId);
       });
-      if (get().selectedId === instanceId) set({ selectedId: null });
+      forget([instanceId]);
     },
 
     moveItem: (instanceId, toIndex) =>
@@ -574,6 +807,21 @@ export const useConfigStore = create<State & Actions>((set, get) => {
         const item = d.line.find((i) => i.instanceId === instanceId);
         if (item) item.lengthMm = Math.round(lengthMm);
       }),
+
+    fitMachineToPackage: (instanceId) => {
+      const { config, library } = get();
+      const item = config.line.find((i) => i.instanceId === instanceId);
+      const machine = item ? getMachine(item.machineId, library) : undefined;
+      if (!item || !machine) return;
+      const fitted = fitToPackage(machine, config.product);
+      if (!fitted) return;
+      get().update((d) => {
+        const target = d.line.find((i) => i.instanceId === instanceId);
+        if (!target) return;
+        if (fitted.variantId) target.variantId = fitted.variantId;
+        if (fitted.lengthMm) target.lengthMm = fitted.lengthMm;
+      });
+    },
 
     setNote: (instanceId, note) =>
       get().update((d) => {
@@ -669,6 +917,8 @@ export const useConfigStore = create<State & Actions>((set, get) => {
         const l = obj.l;
         obj.l = obj.w;
         obj.w = l;
+        // Ett avskuret hörn följer med runt: den vinklade väggen vrids.
+        if (obj.cut) obj.cut = turnCut(obj.cut, 1);
       }),
 
     addDimension: (dimension) => {
@@ -688,14 +938,14 @@ export const useConfigStore = create<State & Actions>((set, get) => {
       get().update((d) => {
         d.dimensions = (d.dimensions ?? []).filter((m) => m.id !== id);
       });
-      if (get().selectedId === id) set({ selectedId: null });
+      forget([id]);
     },
 
     removeDrawn: (id) => {
       get().update((d) => {
         d.drawn = d.drawn.filter((o) => o.id !== id);
       });
-      if (get().selectedId === id) set({ selectedId: null });
+      forget([id]);
     },
 
     clearDrawn: () =>
@@ -715,6 +965,7 @@ export const useConfigStore = create<State & Actions>((set, get) => {
     },
 
     undo: () => {
+      gestureBase = null;
       const { past, config, future } = get();
       if (past.length === 0) return;
       const previous = past[past.length - 1];
@@ -747,6 +998,13 @@ export const useConfigStore = create<State & Actions>((set, get) => {
 
       // Loggen läses först: det som hände före omladdningen hände ändå.
       set({ log: readLog() });
+      try {
+        const raw = window.localStorage.getItem(UNDERLAY_KEY);
+        const parsed = raw ? (JSON.parse(raw) as Underlay) : null;
+        if (parsed?.src?.startsWith("data:image/")) set({ underlay: parsed });
+      } catch {
+        /* utan underlag ritar man som förut */
+      }
       try {
         const saved = JSON.parse(
           window.localStorage.getItem(AREAS_KEY) ?? "[]",

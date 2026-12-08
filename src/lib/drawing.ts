@@ -1,6 +1,7 @@
 import { closeCorners, fitDoorToWall, WALL_THICKNESS_MM } from "./walls";
 import { isZoneId, zoneDef, type ZoneId } from "./zones";
 import type { Box, DrawnKind, DrawnObject, Vec2 } from "./types";
+import { OBJECT_LABEL_SV, type ObjectId } from "./objects";
 
 /**
  * Från uppläst ritning till ritade objekt.
@@ -22,8 +23,8 @@ export const MIN_WALL_MM = 500;
 const SKEW_NOTE_MM = 150;
 /** Hur långt från en vägg en port får ritas och ändå räknas som en öppning i den. */
 export const DOOR_REACH_MM = 2500;
-/** Samma tak som schemat: config.drawn tar 80 objekt. */
-export const MAX_DRAWN = 80;
+/** Samma tak som schemat: config.drawn tar 160 objekt — en hall med pelare i rader behöver många. */
+export const MAX_DRAWN = 160;
 
 /**
  * En uppläst ritning ger markeringar, inte murar.
@@ -42,6 +43,7 @@ export const KIND_LABEL: Record<DrawnKind, string> = {
   wall: "Vägg",
   door: "Port",
   zone: "Zon",
+  object: "Objekt",
 };
 
 /** Zonsorternas svenska namn, för det assistenten själv ritar upp. */
@@ -53,6 +55,8 @@ export const ZONE_LABEL_SV: Record<ZoneId, string> = {
   service: "Serviceyta",
   electrical: "Elcentral",
   foundation: "Fundament",
+  outside: "Utanför lokalen",
+  angled: "Vinklad vägg",
   other: "Zon",
 };
 
@@ -68,7 +72,16 @@ export function nextName(
   /** Namnet på kundens språk. Utan: svenska. */
   t?: (key: string, vars?: Record<string, string | number>) => string,
   zone?: ZoneId,
+  object?: ObjectId,
 ): string {
+  if (kind === "object") {
+    const id = object ?? "existing";
+    const n =
+      existing.filter(
+        (d) => d.kind === "object" && (d.object ?? "existing") === id,
+      ).length + 1;
+    return t ? `${t(`object.${id}`)} ${n}` : `${OBJECT_LABEL_SV[id]} ${n}`;
+  }
   if (kind === "zone") {
     const id = zone ?? "other";
     const n =

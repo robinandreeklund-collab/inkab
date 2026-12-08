@@ -10,6 +10,8 @@ import {
 } from "@/lib/draft";
 import { zoneDef } from "@/lib/zones";
 import type { ZoneId } from "@/lib/zones";
+import { objectDef } from "@/lib/objects";
+import { cutTriangle } from "@/lib/geometry";
 import { meters } from "@/lib/format";
 import { orientationEuler } from "@/lib/cad/orientation";
 import { MACHINE_DRAG_TYPE } from "@/lib/dragTypes";
@@ -331,7 +333,9 @@ export function ModelView() {
           useConfigStore
             .getState()
             .config.drawn.filter((d) => d.kind === "wall");
-        let latest: Box | null = null;
+        // Ett klick med objektverktyget ställer ut objektet i sin storlek.
+        let latest: Box | null =
+          kind === "object" ? { x: start.x, y: start.y, l: 0, w: 0 } : null;
 
         const move = (e: PointerEvent) => {
           const now = drawPoint(e.clientX, e.clientY);
@@ -360,12 +364,14 @@ export function ModelView() {
             walls: walls(),
             hall: store.config.hall,
             zone: store.zoneKind,
+            object: store.objectKind,
             t: tRef.current,
           });
           if (!object) return;
           store.addDrawn(object);
           store.select(object.id);
-          store.setTool("select");
+          // Som i planen: zoner och objekt ställs ofta ut i rader.
+          if (kind !== "zone" && kind !== "object") store.setTool("select");
         };
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
@@ -434,6 +440,11 @@ export function ModelView() {
             : undefined;
           const mesh = drawnId ? drawnMeshes.get(drawnId) : undefined;
           if (object && mesh) {
+            // Skift eller Ctrl: lägg till i markeringen, inget drag.
+            if (event.shiftKey || event.ctrlKey || event.metaKey) {
+              store.select(object.id, { toggle: true });
+              return;
+            }
             store.select(object.id);
             startDrawnDrag(object, event, mesh);
             return;
@@ -459,6 +470,10 @@ export function ModelView() {
          */
         const group = groups.get(id);
         const origin = origins.get(id);
+        if (event.shiftKey || event.ctrlKey || event.metaKey) {
+          store.select(id, { toggle: true });
+          return;
+        }
         store.select(id);
         const start = floorAt(event.clientX, event.clientY);
         if (!group || !origin || !start) return;
@@ -1078,16 +1093,66 @@ export function ModelView() {
  */
 function drawnMesh(
   THREE: typeof import("three"),
-  object: Pick<DrawnObject, "kind" | "zone" | "x" | "y" | "l" | "w" | "h">,
+  object: Pick<DrawnObject, "kind" | "zone" | "x" | "y" | "l" | "w" | "h"> &
+    Partial<Pick<DrawnObject, "object" | "cut">>,
 ): import("three").Mesh {
   const l = object.l / 1000;
   const w = object.w / 1000;
   const h = Math.max(object.h, 1) / 1000;
+  /*
+   * En vinklad vägg är en triangel på golvet: lådans halva i sitt hörn.
+   * Den ritas som en platt yta i samma grå som ytan utanför lokalen.
+   */
+  if (object.cut) {
+    const [a, b, c] = cutTriangle(object, object.cut);
+    const shape = new THREE.Shape();
+    shape.moveTo(a.x / 1000, a.y / 1000);
+    shape.lineTo(b.x / 1000, b.y / 1000);
+    shape.lineTo(c.x / 1000, c.y / 1000);
+    shape.closePath();
+    const geometry = new THREE.ShapeGeometry(shape);
+    geometry.rotateX(Math.PI / 2);
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({
+        color: "#52525b",
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.8,
+      }),
+    );
+    mesh.position.set(0, 0.008, 0);
+    return mesh;
+  }
+  // Övriga objekt — truck, pelare, pallställ — står i sin höjd och färg.
+  if (object.kind === "object") {
+    const def = objectDef(object.object);
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(l, h, w),
+      new THREE.MeshStandardMaterial({
+        color: def.fill,
+        roughness: 0.8,
+        transparent: true,
+        opacity: 0.9,
+      }),
+    );
+    mesh.add(
+      new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry),
+        new THREE.LineBasicMaterial({ color: def.stroke }),
+      ),
+    );
+    mesh.position.set(object.x / 1000 + l / 2, h / 2, object.y / 1000 + w / 2);
+    return mesh;
+  }
   // Zonerna tar sin färg ur katalogen, så att en ny sorts zon syns i
   // modellen med samma färg som i planen utan en rad här.
   const colour =
     object.kind === "zone"
-      ? zoneDef(object.zone).tint
+      ? ["outside", "angled"].includes(zoneDef(object.zone).id)
+        ? "#52525b"
+        : zoneDef(object.zone).tint
       : object.kind === "door"
         ? "#5980a6"
         : "#c8ccd1";

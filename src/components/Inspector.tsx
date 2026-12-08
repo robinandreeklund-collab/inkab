@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useConfigStore } from "@/store/useConfigStore";
 import { ZONES, zoneDef } from "@/lib/zones";
+import { OBJECTS, objectDef } from "@/lib/objects";
 import { meters, parseMeters } from "@/lib/format";
 import {
   Button,
@@ -19,6 +20,7 @@ import { MachineImages } from "./MachineImages";
 import type { PriceResult, Role } from "@/lib/server/pricing";
 import type { Dimension } from "@/lib/types";
 import { dimensionLength } from "@/lib/dimensions";
+import { requiredLengthMm } from "@/lib/packageLength";
 
 /**
  * Det markerade objektet. Visas i högerpanelen i stället för ytan så länge
@@ -38,7 +40,14 @@ export function Inspector({
     config,
     layout,
     selectedId,
+    selectedIds,
     select,
+    selectLine,
+    turnSelection,
+    duplicateSelection,
+    removeSelection,
+    turnDrawn,
+    fitMachineToPackage,
     toggleOption,
     setVariant,
     turnMachine,
@@ -71,6 +80,18 @@ export function Inspector({
         <h2 className="kicker">{t("inspector.title")}</h2>
       </div>
 
+      {selectedIds.length > 1 ? (
+        <MultiInspector
+          ids={selectedIds}
+          onTurn={turnSelection}
+          onDuplicate={duplicateSelection}
+          onRemove={removeSelection}
+          onPick={(id) => select(id)}
+        />
+      ) : null}
+
+      {selectedIds.length > 1 ? null : (
+        <>
       {dimension ? <DimensionInspector dimension={dimension} /> : null}
 
       {!placement && !drawn && !dimension ? (
@@ -85,7 +106,9 @@ export function Inspector({
             {t("inspector.drawn")} ·{" "}
             {drawn.kind === "zone"
               ? t(zoneDef(drawn.zone).labelKey)
-              : t(drawn.kind === "wall" ? "tool.wall" : "tool.door")}
+              : drawn.kind === "object"
+                ? t(objectDef(drawn.object).labelKey)
+                : t(drawn.kind === "wall" ? "tool.wall" : "tool.door")}
           </div>
           <input
             value={drawn.name}
@@ -166,6 +189,45 @@ export function Inspector({
             </div>
           ) : null}
 
+          {/* Objektets sort går att byta, som zonens. */}
+          {drawn.kind === "object" ? (
+            <div className="mt-3">
+              <span className="kicker mb-1 block">
+                {t("inspector.objectKind")}
+              </span>
+              <div className="grid grid-cols-2 gap-1">
+                {OBJECTS.map((o) => {
+                  const on = objectDef(drawn.object).id === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      onClick={() => updateDrawn(drawn.id, { object: o.id })}
+                      title={t(o.hintKey)}
+                      className={`flex items-center gap-1.5 border px-2 py-1 text-left text-xs transition-colors ${
+                        on
+                          ? "border-accent bg-accent text-white"
+                          : "border-divider bg-white hover:border-accent"
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className="h-2.5 w-2.5 flex-none border"
+                        style={{
+                          borderColor: on ? "#ffffff" : o.stroke,
+                          background: on ? "#ffffff" : o.fill,
+                        }}
+                      />
+                      <span className="min-w-0 truncate">{t(o.labelKey)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                {t(objectDef(drawn.object).hintKey)}
+              </p>
+            </div>
+          ) : null}
+
           {drawn.kind !== "zone" ? (
             <div className="mt-2">
               <Field label={`${t("inspector.height")} m`}>
@@ -184,7 +246,7 @@ export function Inspector({
           <div className="mt-3 space-y-2">
             <Button
               className="w-full"
-              onClick={() => updateDrawn(drawn.id, { l: drawn.w, w: drawn.l })}
+              onClick={() => turnDrawn(drawn.id)}
             >
               {t("inspector.turn90")}
             </Button>
@@ -222,6 +284,34 @@ export function Inspector({
             label={t("inspector.dims")}
             value={`${meters(placement.size.lengthMm)} × ${meters(placement.size.widthMm)} × ${meters(placement.size.heightMm)} m`}
           />
+          {/*
+            Längden ur paketet: för maskiner där admin sagt att den följer
+            paketet står vad paketet kräver, och en knapp som ställer in det.
+          */}
+          {item && requiredLengthMm(placement.machine, config.product) !== null ? (
+            <div className="border-b border-divider/60 py-1.5 text-[12px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t("inspector.packageNeeds")}</span>
+                <span
+                  className={`num ${
+                    placement.size.lengthMm <
+                    requiredLengthMm(placement.machine, config.product)!
+                      ? "text-warn"
+                      : ""
+                  }`}
+                >
+                  ≥ {meters(requiredLengthMm(placement.machine, config.product)!)} m
+                </span>
+              </div>
+              <Button
+                size="sm"
+                className="mt-1 w-full"
+                onClick={() => fitMachineToPackage(item.instanceId)}
+              >
+                {t("inspector.fitPackage")}
+              </Button>
+            </div>
+          ) : null}
           <Row
             label={t("inspector.position")}
             value={`${meters(placement.bbox.x)} , ${meters(placement.bbox.y)} m`}
@@ -463,6 +553,13 @@ export function Inspector({
                 name={placement.machine.name}
                 role={role}
               />
+              {/* Hela linjen i ett moment — samma som dubbelklick i planen. */}
+              <Button
+                className="w-full"
+                onClick={() => selectLine(item.instanceId)}
+              >
+                {t("inspector.selectLine")}
+              </Button>
               <Button
                 className="w-full"
                 variant="ghost"
@@ -474,6 +571,79 @@ export function Inspector({
           ) : null}
         </div>
       ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Flera markerade objekt: vad som är markerat, och det som går att göra med
+ * allt på en gång. Att flytta görs i planen — dra i något av det markerade
+ * eller använd piltangenterna.
+ */
+function MultiInspector({
+  ids,
+  onTurn,
+  onDuplicate,
+  onRemove,
+  onPick,
+}: {
+  ids: string[];
+  onTurn: (steps: number) => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+  onPick: (id: string) => void;
+}) {
+  const t = useT();
+  const { config, layout } = useConfigStore();
+  const names = ids.map((id) => {
+    const p = layout.placements.find((x) => x.instanceId === id);
+    if (p) return { id, name: p.machine.name, kind: t("list.machine") };
+    const d = config.drawn.find((x) => x.id === id);
+    if (d) return { id, name: d.name, kind: t(`list.kind.${d.kind}`) };
+    const m = config.dimensions?.find((x) => x.id === id);
+    if (m) return { id, name: m.note || t("dim.saved"), kind: t("list.kind.dimension") };
+    return null;
+  });
+  return (
+    <div>
+      <h3 className="mb-1 text-lg leading-tight">
+        {t("multi.title", { count: ids.length })}
+      </h3>
+      <p className="mb-3 text-xs leading-relaxed text-muted">
+        {t("multi.help")}
+      </p>
+      <div className="mb-3 max-h-[260px] overflow-y-auto border border-divider">
+        {names.map((n) =>
+          n ? (
+            <button
+              key={n.id}
+              onClick={() => onPick(n.id)}
+              className="flex w-full items-center gap-2 border-b border-divider px-2 py-1 text-left text-[12px] last:border-0 hover:bg-paper"
+            >
+              <span className="min-w-0 flex-1 truncate">{n.name}</span>
+              <span className="text-[10px] text-muted">{n.kind}</span>
+            </button>
+          ) : null,
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={() => onTurn(-1)}>
+          <RotateIcon anticlockwise size={15} /> {t("multi.turnCcw")}
+        </Button>
+        <Button onClick={() => onTurn(1)}>
+          <RotateIcon size={15} /> {t("multi.turnCw")}
+        </Button>
+      </div>
+      <div className="mt-2 space-y-2">
+        <Button className="w-full" onClick={onDuplicate}>
+          {t("multi.duplicate")}
+        </Button>
+        <Button className="w-full" variant="ghost" onClick={onRemove}>
+          {t("multi.remove", { count: ids.length })}
+        </Button>
+      </div>
     </div>
   );
 }

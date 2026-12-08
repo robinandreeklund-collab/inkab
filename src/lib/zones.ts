@@ -1,4 +1,5 @@
 import type { DrawnObject } from "./types";
+import { isObjectId, objectOf } from "./objects";
 
 /**
  * Zonkatalogen.
@@ -41,6 +42,8 @@ export type ZoneId =
   | "service"
   | "electrical"
   | "foundation"
+  | "outside"
+  | "angled"
   | "other";
 
 export type ZoneDefinition = {
@@ -126,6 +129,35 @@ export const ZONES: readonly ZoneDefinition[] = [
     aisle: false,
     blocking: false,
   },
+  /*
+   * Utanför lokalen: det som ligger innanför hallens rektangel men inte är
+   * golv. Så ritas en L- eller U-formad hall, och med ett avskuret hörn en
+   * hall med en vinklad vägg. Spärrar: en maskin kan inte stå i ytterväggen.
+   */
+  {
+    id: "outside",
+    labelKey: "zone.outside",
+    hintKey: "zone.outside.hint",
+    stroke: "#3f3f46",
+    tint: "#3f3f46",
+    aisle: false,
+    blocking: true,
+  },
+  /*
+   * En vinklad vägg: en yta utanför lokalen som bara fyller halva lådan, en
+   * triangel i ett hörn. Diagonalen är väggen. Verktyget räknar annars med
+   * räta vinklar överallt; den här sorten är vägen till en hall med sneda
+   * hörn utan att hela geometrin behöver göras om.
+   */
+  {
+    id: "angled",
+    labelKey: "zone.angled",
+    hintKey: "zone.angled.hint",
+    stroke: "#3f3f46",
+    tint: "#3f3f46",
+    aisle: false,
+    blocking: true,
+  },
   {
     id: "other",
     labelKey: "zone.other",
@@ -162,6 +194,7 @@ export function isAisle(object: DrawnObject): boolean {
 export function blocksMachines(object: DrawnObject): boolean {
   if (object.kind === "wall") return true;
   if (object.kind === "door") return false;
+  if (object.kind === "object") return objectOf(object)?.blocking === true;
   return zoneOf(object)?.blocking === true;
 }
 
@@ -172,18 +205,41 @@ export function blocksMachines(object: DrawnObject): boolean {
  * i autosparade utkast och i sparade offerter, och ska fortsätta betyda
  * precis samma sak — alltså samma zonsorter under nytt tak.
  */
-type LegacyDrawn = Omit<DrawnObject, "kind" | "zone"> & {
+type LegacyDrawn = Omit<DrawnObject, "kind" | "zone" | "object" | "cut"> & {
   kind: string;
   zone?: string;
+  object?: string;
+  cut?: string;
 };
+
+const CORNERS = ["nw", "ne", "se", "sw"] as const;
 
 export function migrateDrawn({
   zone,
   kind,
+  object,
+  cut,
   ...rest
 }: LegacyDrawn): DrawnObject {
   if (kind === "truck" || kind === "nogo")
     return { ...rest, kind: "zone", zone: kind };
-  if (kind === "zone") return { ...rest, kind: "zone", zone: zoneDef(zone).id };
+  if (kind === "zone") {
+    const id = zoneDef(zone).id;
+    // Bara en vinklad vägg är avskuren. På andra zoner betyder hörnet
+    // ingenting; en vinklad vägg utan hörn får det nordvästra.
+    const corner = CORNERS.find((c) => c === cut);
+    return {
+      ...rest,
+      kind: "zone",
+      zone: id,
+      ...(id === "angled" ? { cut: corner ?? "nw" } : {}),
+    };
+  }
+  if (kind === "object")
+    return {
+      ...rest,
+      kind: "object",
+      object: object && isObjectId(object) ? object : "existing",
+    };
   return { ...rest, kind: kind === "door" ? "door" : "wall" };
 }

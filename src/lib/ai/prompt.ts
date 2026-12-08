@@ -91,10 +91,12 @@ R-301  En maskins kapacitet understiger linjens målkapacitet.
 R-302  Paketets mått ligger utanför vad maskinen klarar.
 R-303  Paketet är tyngre än maskinen klarar.
 R-304  En port täcker inte hela virkesbreddsintervallet.
+R-305  En maskin vars längd följer paketet är kortare än paketet kräver.
 R-401  En maskin hamnar utanför hallen.
 R-402  En maskin är högre än hallens fria höjd.
 R-403  En maskin krockar med en ritad vägg eller no-go-zon.
 R-404  En maskin står i en truckgata.
+R-405  En maskin står i ett övrigt objekt: en pelare, ett pallställ, en bänk eller en befintlig maskin.
 R-501  En maskin saknar en maskin den kräver, eller står med en den inte kan kombineras med.
 R-602  En maskin står åt fel håll: två utgångar, eller två ingångar, möts.
 

@@ -9,39 +9,41 @@ import type { Configuration, LayoutResult } from "./types";
  * innan kunden gjort något, eftersom halva ytorna bockades av av sig
  * själva så fort en mall öppnades — och då betyder den ingenting.
  *
- * Nu finns tre steg som var och en kräver ett beslut av kunden, plus ett
- * valfritt. Varje steg ställer en fråga:
+ * Nu finns fyra steg, och varje steg ställer en fråga:
  *
- *   site     — hur ser lokalen ut? Mått, väggar, portar, zoner.
+ *   site     — hur ser lokalen ut? Mått, väggar, portar, zoner, pelare.
+ *   product  — vilka virkesdimensioner och vilken takt?
  *   plant    — vilka maskiner, var står de, var kommer paketen in?
- *   product  — vilka virkesdimensioner och vilken takt? Valfritt.
  *   quote    — sammanställningen och vägen att höra av sig.
  *
- * Innehållet är detsamma som förut; det är skärmarna som blivit färre.
+ * Paketet stod förut efter anläggningen, som ett valfritt steg. Men
+ * regelverket kontrollerar varje maskin mot paketets mått och takten från
+ * första stund, så kunden fick varningar om siffror hon aldrig sett: drog
+ * man in ett paketlyft varnade det för 18 pkt/h. Nya testare bad om att få
+ * ange paketet först — och maskinlängden kan bara följa paketet om paketet
+ * är känt när maskinen dras in.
  */
 
 export type Area = "site" | "plant" | "product" | "quote";
 
-export const AREA_ORDER: Area[] = ["site", "plant", "product", "quote"];
+export const AREA_ORDER: Area[] = ["site", "product", "plant", "quote"];
 
 /**
- * Valfria steg räknas inte i förloppet.
- *
- * Paketet har rimliga utgångsvärden som de flesta kunder aldrig rör. Ett
- * steg som nästan alltid lämnas orört drar ner mätaren utan att säga något
- * om hur långt kunden kommit.
+ * Valfria steg räknas inte i förloppet. Inget steg är valfritt längre:
+ * paketet avgör vad regelverket säger om maskinerna, och det ska kunden ha
+ * tittat på. Mängden finns kvar för den dag ett valfritt steg kommer tillbaka.
  */
-export const OPTIONAL: ReadonlySet<Area> = new Set<Area>(["product"]);
+export const OPTIONAL: ReadonlySet<Area> = new Set<Area>([]);
 
 /**
  * Steg kunden kan bocka av genom att gå vidare.
  *
- * Bara lokalen: en mall gissar hallens mått, och kunden som tittat på
- * gissningen och tyckt att den duger har gjort steget. Anläggningen avgörs
+ * Lokalen och paketet: en mall gissar hallens mått och paketets, och kunden
+ * som tittat på gissningen och tyckt att den duger har gjort steget. Anläggningen avgörs
  * av konfigurationen — ett klick gör inte en linje med fel felfri — och
  * offerten är aldrig "klar".
  */
-export const CONFIRMABLE: ReadonlySet<Area> = new Set<Area>(["site"]);
+export const CONFIRMABLE: ReadonlySet<Area> = new Set<Area>(["site", "product"]);
 
 /** Stegen som räknas i mätaren, i ordning. */
 export const COUNTED: Area[] = AREA_ORDER.filter((a) => !OPTIONAL.has(a));
@@ -86,6 +88,7 @@ export function isAreaDone(
         !layout.diagnostics.some((d) => d.severity === "error")
       );
     case "product": {
+      if (confirmed.has("product")) return true;
       const p = config.product;
       return (Object.keys(DEFAULT_PRODUCT) as (keyof typeof p)[]).some(
         (k) => p[k] !== DEFAULT_PRODUCT[k],

@@ -951,6 +951,8 @@ export const BUILTIN_MACHINES: Machine[] = [
     ],
     mirrorable: true,
     parametricLength: { minMm: 2000, maxMm: 30000, pricePerMeter: 18000 },
+    // Banan bär paketet på längden: minst ett paket och en halvmeter.
+    lengthFromPackage: { packages: 1, extraMm: 500 },
     operatorPriority: 1,
 
     zones: [

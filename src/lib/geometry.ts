@@ -186,3 +186,62 @@ export function scaleZones<T extends { type: string; label: string; box: Box }>(
     };
   });
 }
+
+/** Hörnen i triangeln som en avskuren låda fyller, se DrawnObject.cut. */
+export function cutTriangle(
+  b: Box,
+  cut: "nw" | "ne" | "se" | "sw",
+): [Vec2, Vec2, Vec2] {
+  const nw = { x: b.x, y: b.y };
+  const ne = { x: b.x + b.l, y: b.y };
+  const se = { x: b.x + b.l, y: b.y + b.w };
+  const sw = { x: b.x, y: b.y + b.w };
+  switch (cut) {
+    case "nw":
+      return [nw, ne, sw];
+    case "ne":
+      return [nw, ne, se];
+    case "se":
+      return [ne, se, sw];
+    case "sw":
+      return [nw, se, sw];
+  }
+}
+
+/**
+ * Sant om lådan och den konvexa polygonen överlappar, med lådan krympt
+ * `toleranceMm` på varje sida — samma tolerans som boxesOverlap ger, så att
+ * en maskin som nuddar en vinklad vägg inte blir en krock.
+ */
+export function boxHitsPolygon(
+  box: Box,
+  polygon: Vec2[],
+  toleranceMm = 0,
+): boolean {
+  const t = toleranceMm / 2;
+  const b = { x: box.x + t, y: box.y + t, l: box.l - 2 * t, w: box.w - 2 * t };
+  if (b.l <= 0 || b.w <= 0) return false;
+  const rect: Vec2[] = [
+    { x: b.x, y: b.y },
+    { x: b.x + b.l, y: b.y },
+    { x: b.x + b.l, y: b.y + b.w },
+    { x: b.x, y: b.y + b.w },
+  ];
+  const axes: Vec2[] = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
+  for (let i = 0; i < polygon.length; i += 1) {
+    const a = polygon[i];
+    const c = polygon[(i + 1) % polygon.length];
+    axes.push({ x: -(c.y - a.y), y: c.x - a.x });
+  }
+  const project = (pts: Vec2[], axis: Vec2) => {
+    const d = pts.map((p) => p.x * axis.x + p.y * axis.y);
+    return [Math.min(...d), Math.max(...d)];
+  };
+  for (const axis of axes) {
+    const [a0, a1] = project(rect, axis);
+    const [b0, b1] = project(polygon, axis);
+    // Kant mot kant är ingen krock.
+    if (a1 <= b0 + 1e-6 || b1 <= a0 + 1e-6) return false;
+  }
+  return true;
+}

@@ -36,7 +36,24 @@ export function mergeSeedInto(
       };
       changed = true;
     }
-    if (!(seedMachine.id in entries) && seedMachine.id in seed.priceBook.entries) {
+    /*
+     * Längden ur paketet är ett nytt fält. En maskin sparad innan det fanns
+     * får repots regel; har admin tagit ställning — också genom att slå av
+     * regeln, som sparas som null — står det kvar.
+     */
+    const at = byId.get(seedMachine.id);
+    if (
+      at !== undefined &&
+      seedMachine.lengthFromPackage &&
+      !("lengthFromPackage" in machines[at])
+    ) {
+      machines[at] = {
+        ...machines[at],
+        lengthFromPackage: { ...seedMachine.lengthFromPackage },
+      };
+      changed = true;
+    }
+        if (!(seedMachine.id in entries) && seedMachine.id in seed.priceBook.entries) {
       entries[seedMachine.id] = JSON.parse(
         JSON.stringify(seed.priceBook.entries[seedMachine.id]),
       );

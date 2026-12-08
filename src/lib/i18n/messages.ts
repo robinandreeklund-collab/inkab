@@ -297,7 +297,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.hall.title": "Hallens mått",
     "area.site.title": "Lokalen",
     "area.site.why":
-      "Hallens mått, väggarna och ytorna i den. Allt som står på plats innan en enda maskin dras in.",
+      "Hallens mått, väggar, portar, pelare och det som redan står i lokalen. Allt som påverkar var de nya maskinerna kan placeras.",
     "area.plant.title": "Anläggningen",
     "area.plant.why":
       "Maskinerna du vill ha och var de står i hallen.",
@@ -328,9 +328,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.line.title": "Maskinerna i linjen",
     "area.line.why":
       "Det du har valt, i flödesordning, och vad regelverket säger om det. Fel behöver rättas innan offerten är rimlig.",
-    "area.product.title": "Paketet",
+    "area.product.title": "Paket och kapacitet",
     "area.product.why":
-      "Virkesbredd, paketets mått och vikt och hur många paket i timmen. Maskinerna väljs och kontrolleras mot de här siffrorna.",
+      "Paketets mått och vikt, virkesbredden och hur många paket i timmen. Ange dem innan du väljer maskiner: regelverket kontrollerar maskinerna mot siffrorna, och transportörernas längd följer paketet.",
     "area.quote.title": "Offertunderlag",
     "area.quote.why":
       "Sammanställ pris, ritning och maskinlista i ett dokument, eller dela konfigurationen med en länk.",
@@ -613,9 +613,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     /* Guide, tips och start- och slutpunkter */
     "tip.select.title": "Markera och flytta",
     "tip.select.body":
-      "Klicka på en maskin, port eller zon för att se och ändra den. Dra för att flytta. Dra i hallens kant eller hörn för att ändra ytan.",
+      "Klicka på något för att se och ändra det, och dra för att flytta. Skift-klick markerar flera, en ruta dragen över golvet ringar in, och dubbelklick på en maskin markerar hela linjen — sedan flyttas allt i ett drag. Dra i hallens kant eller hörn för att ändra ytan.",
     "tip.select.hint":
-      "Klicka för att markera, dra för att flytta. Dra i hallens kant eller hörn för att ändra ytan.",
+      "Klicka för att markera, skift-klick för flera, dra en ruta för att ringa in. Dubbelklick på en maskin markerar hela linjen.",
     "tip.wall.title": "Rita vägg",
     "tip.wall.body":
       "Mellanväggar och innerväggar. Dra åt det håll väggen går — den blir rak av sig själv och fäster i väggarna intill. Hallens ytterväggar finns redan.",
@@ -689,6 +689,107 @@ export const MESSAGES: Record<Locale, Messages> = {
     "guide.quote.why":
       "Pris, ritning och maskinlista i ett dokument som går att dela.",
     "guide.quote.go": "Sammanställ offertunderlag",
+    "rail.tools": "Verktyg",
+    "rail.layers": "Visa",
+    "rail.zones": "Maskinzoner",
+    "rail.flow": "Flödesriktning",
+    "cad.flow": "Visa flödesriktning",
+    "tip.flow.body":
+      "En pil genom varje maskin, från ingången till utgången, så att du ser åt vilket håll paketen går genom linjen. Tangent P.",
+    "tool.object": "Objekt",
+    "tip.object.title": "Ställ ut objekt",
+    "tip.object.body":
+      "Truckar, personal, arbetsbänkar, pelare, pallställ och maskiner som redan står i hallen. Klicka för att ställa ut ett objekt i sin vanliga storlek, eller dra för att ge det egna mått. Objekten kommer inte med i offertens maskinlista.",
+    "tip.object.hint":
+      "Klicka för att ställa ut, dra för egna mått. Verktyget står kvar tills du trycker Esc.",
+    "object.truck": "Truck",
+    "object.truck.hint":
+      "En motviktstruck med gafflar, 3,6 × 1,3 m. Visar var trucken arbetar; den spärrar inte ytan.",
+    "object.person": "Personal",
+    "object.person.hint":
+      "En operatör eller annan personal. Visar var människor står och rör sig; den spärrar inte ytan.",
+    "object.bench": "Arbetsbänk",
+    "object.bench.hint":
+      "En arbetsbänk eller ett bord, 2,0 × 0,8 m. En maskin kan inte stå där bänken står.",
+    "object.pillar": "Pelare",
+    "object.pillar.hint":
+      "En pelare i hallens stomme, 0,5 × 0,5 m. Klicka i varje pelarläge. En maskin kan inte stå i en pelare.",
+    "object.rack": "Pallställ",
+    "object.rack.hint":
+      "Ett pallställ eller annan lagerställning, 2,7 × 1,1 m. En maskin kan inte stå i ställningen.",
+    "object.existing": "Befintlig maskin",
+    "object.existing.hint":
+      "En maskin eller utrustning som redan står i hallen och ska stå kvar. Dra upp den i sina mått och döp den i panelen. Nya maskiner får inte placeras i den.",
+    "zone.outside": "Utanför lokalen",
+    "zone.outside.hint":
+      "En del av rektangeln som inte är golv: så ritas en L- eller U-formad hall. Inga maskiner får stå här.",
+    "zone.angled": "Vinklad vägg",
+    "zone.angled.hint":
+      "Ett avskuret hörn: ytan utanför en sned vägg. Dra en ruta i hörnet; diagonalen blir väggen. Vrid med R om fel hörn blev snett.",
+    "cad.drawn.zone":
+      "Dra för att flytta. Markera för att ändra sort, mått eller ta bort.",
+    "cad.drawn.object":
+      "Dra för att flytta. Markera för att ändra sort, mått eller ta bort.",
+    "rule.hitObject.t": "Maskinen står i ett objekt",
+    "rule.tooShort.t": "Maskinen är kortare än paketet",
+    "rule.tooShort.d":
+      "{machine} är {has} m lång, men paketen är {pkg} m och maskinen behöver vara minst {need} m. Välj ett längre utförande eller klicka på Anpassa längden efter paketet.",
+    "inspector.objectKind": "Sorts objekt",
+    "inspector.selectLine": "Markera hela linjen",
+    "inspector.packageNeeds": "Paketet kräver",
+    "inspector.fitPackage": "Anpassa längden efter paketet",
+    "list.title": "Objekt i layouten",
+    "list.machine": "Maskin",
+    "list.kind.wall": "Vägg",
+    "list.kind.door": "Port",
+    "list.kind.zone": "Zon",
+    "list.kind.object": "Objekt",
+    "list.kind.dimension": "Mått",
+    "list.machines": "Maskiner",
+    "list.walls": "Väggar och portar",
+    "list.zones": "Zoner",
+    "list.objects": "Övriga objekt",
+    "list.dimensions": "Mått",
+    "list.selectAll": "Markera alla",
+    "list.empty": "Inget i layouten än. Det du ritar och drar in hamnar här.",
+    "list.doubleClick": "Dubbelklicka för att markera hela linjen",
+    "list.hasError": "Har fel att rätta",
+    "list.hasWarning": "Har varningar",
+    "list.keys":
+      "Skift-klick markerar flera. Dubbelklick på en maskin markerar hela linjen. Dra en ruta i planen för att ringa in.",
+    "multi.title": "{count} markerade",
+    "multi.help":
+      "Dra i något av det markerade för att flytta allt på en gång, eller använd piltangenterna (skift för en meter). R vrider, Delete tar bort, Ctrl+D kopierar.",
+    "multi.turnCcw": "Vrid moturs",
+    "multi.turnCw": "Vrid medurs",
+    "multi.duplicate": "Kopiera det markerade",
+    "multi.remove": "Ta bort {count} objekt",
+    "area.objects.title": "Pelare och befintligt",
+    "nav.status.objects": "{count} objekt",
+    "area.objects.kind": "Sorts objekt",
+    "area.objects.why":
+      "Det som står i hallen men inte är en ny maskin: pelare, pallställ, bänkar, maskiner som ska stå kvar — och truckar och personal, för att se hur de rör sig runt linjen.",
+    "area.objects.how":
+      "Klicka i planen för att ställa ut objektet, eller dra en ruta för egna mått. Verktyget står kvar så att du kan sätta ut flera pelare i rad.",
+    "area.objects.list": "Utställda objekt",
+    "area.objects.empty":
+      "Inga objekt än. Välj en sort ovan och klicka i planen.",
+    "area.underlay.title": "Planritning som underlag",
+    "area.underlay.on": "Inlagd",
+    "area.underlay.off": "Ingen",
+    "area.underlay.why":
+      "Lägg in en bild eller pdf av lokalens planritning under layouten. Då syns sneda väggar, pelare och befintliga maskiner direkt, och du ritar in det som ska kontrolleras ovanpå — en vinklad vägg, pelarna, det som står kvar.",
+    "area.underlay.pick": "Välj planritning",
+    "area.underlay.loading": "Läser in ritningen …",
+    "area.underlay.error":
+      "Filen gick inte att läsa. Använd en bild (png, jpg) eller en pdf.",
+    "area.underlay.width": "Bredd",
+    "area.underlay.scaleHelp":
+      "Skala: ange hur bred ritningen är i verkligheten. Mät en känd vägg på ritningen med Mät-verktyget och justera bredden tills måttet stämmer.",
+    "area.underlay.opacity": "Synlighet",
+    "area.underlay.fit": "Lägg i hallens hörn",
+    "area.underlay.private":
+      "Ritningen sparas bara i din webbläsare. Den följer inte med delningslänken eller offerten.",
   },
 
   en: {
@@ -968,7 +1069,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.hall.title": "Hall size",
     "area.site.title": "The building",
     "area.site.why":
-      "The hall’s dimensions, its walls and the areas inside it. Everything that is in place before a single machine is dragged in.",
+      "The hall’s dimensions, walls, doors, columns and whatever already stands in the building. Everything that affects where the new machines can go.",
     "area.plant.title": "The plant",
     "area.plant.why":
       "The machines you want and where they stand in the hall.",
@@ -999,9 +1100,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.line.title": "Machines in the line",
     "area.line.why":
       "What you have chosen, in flow order, and what the rules say about it. Errors need fixing before the quote makes sense.",
-    "area.product.title": "The package",
+    "area.product.title": "Package and capacity",
     "area.product.why":
-      "Timber width, package size and weight, and packages per hour. The machines are chosen and checked against these figures.",
+      "Package size and weight, timber width and packages per hour. Set them before choosing machines: the rules check the machines against these figures, and conveyor lengths follow the package.",
     "area.quote.title": "Quote",
     "area.quote.why":
       "Compile price, drawing and machine list into one document, or share the configuration with a link.",
@@ -1288,9 +1389,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     /* Guide, tips och start- och slutpunkter */
     "tip.select.title": "Select and move",
     "tip.select.body":
-      "Click a machine, door or zone to see and change it. Drag to move. Drag the hall's edge or corner to resize it.",
+      "Click something to see and change it, and drag to move it. Shift-click selects several, a box dragged across the floor encloses, and double-clicking a machine selects the whole line — then everything moves in one drag. Drag the hall’s edge or corner to resize it.",
     "tip.select.hint":
-      "Click to select, drag to move. Drag the hall's edge or corner to resize it.",
+      "Click to select, shift-click for several, drag a box to enclose. Double-click a machine to select the whole line.",
     "tip.wall.title": "Draw wall",
     "tip.wall.body":
       "Partition and inner walls. Drag the way the wall runs — it straightens itself and snaps to neighbouring walls. The hall's outer walls are already there.",
@@ -1365,6 +1466,106 @@ export const MESSAGES: Record<Locale, Messages> = {
     "guide.quote.why":
       "Price, drawing and machine list in one shareable document.",
     "guide.quote.go": "Compile quote",
+    "rail.tools": "Tools",
+    "rail.layers": "Show",
+    "rail.zones": "Machine zones",
+    "rail.flow": "Flow direction",
+    "cad.flow": "Show flow direction",
+    "tip.flow.body":
+      "One arrow through each machine, from its infeed to its outfeed, so you can see which way the packages travel along the line. Key P.",
+    "tool.object": "Object",
+    "tip.object.title": "Place objects",
+    "tip.object.body":
+      "Forklifts, staff, workbenches, columns, pallet racks and machines already standing in the hall. Click to place an object at its usual size, or drag to give it your own dimensions. Objects are not added to the quote’s machine list.",
+    "tip.object.hint":
+      "Click to place, drag for your own size. The tool stays selected until you press Esc.",
+    "object.truck": "Forklift",
+    "object.truck.hint":
+      "A counterbalance forklift with forks, 3.6 × 1.3 m. Shows where the forklift works; it does not block the area.",
+    "object.person": "Staff",
+    "object.person.hint":
+      "An operator or other staff member. Shows where people stand and move; it does not block the area.",
+    "object.bench": "Workbench",
+    "object.bench.hint":
+      "A workbench or table, 2.0 × 0.8 m. A machine cannot stand where the bench is.",
+    "object.pillar": "Column",
+    "object.pillar.hint":
+      "A structural column, 0.5 × 0.5 m. Click at each column position. A machine cannot stand in a column.",
+    "object.rack": "Pallet rack",
+    "object.rack.hint":
+      "A pallet rack or other storage racking, 2.7 × 1.1 m. A machine cannot stand in the rack.",
+    "object.existing": "Existing machine",
+    "object.existing.hint":
+      "A machine or piece of equipment already in the hall that will stay. Drag it out to its size and name it in the panel. New machines may not be placed in it.",
+    "zone.outside": "Outside the building",
+    "zone.outside.hint":
+      "Part of the rectangle that is not floor: this is how an L- or U-shaped hall is drawn. No machines may stand here.",
+    "zone.angled": "Angled wall",
+    "zone.angled.hint":
+      "A cut-off corner: the area outside a slanted wall. Drag a box in the corner; the diagonal becomes the wall. Turn with R if the wrong corner was cut.",
+    "cad.drawn.zone": "Drag to move. Select to change type, size or remove.",
+    "cad.drawn.object": "Drag to move. Select to change type, size or remove.",
+    "rule.hitObject.t": "The machine stands in an object",
+    "rule.tooShort.t": "The machine is shorter than the package",
+    "rule.tooShort.d":
+      "{machine} is {has} m long, but the packages are {pkg} m and the machine needs to be at least {need} m. Choose a longer version or click Fit length to package.",
+    "inspector.objectKind": "Object type",
+    "inspector.selectLine": "Select the whole line",
+    "inspector.packageNeeds": "The package needs",
+    "inspector.fitPackage": "Fit length to package",
+    "list.title": "Objects in the layout",
+    "list.machine": "Machine",
+    "list.kind.wall": "Wall",
+    "list.kind.door": "Door",
+    "list.kind.zone": "Zone",
+    "list.kind.object": "Object",
+    "list.kind.dimension": "Dimension",
+    "list.machines": "Machines",
+    "list.walls": "Walls and doors",
+    "list.zones": "Zones",
+    "list.objects": "Other objects",
+    "list.dimensions": "Dimensions",
+    "list.selectAll": "Select all",
+    "list.empty":
+      "Nothing in the layout yet. What you draw and drag in appears here.",
+    "list.doubleClick": "Double-click to select the whole line",
+    "list.hasError": "Has errors to fix",
+    "list.hasWarning": "Has warnings",
+    "list.keys":
+      "Shift-click selects several. Double-clicking a machine selects the whole line. Drag a box in the plan to enclose.",
+    "multi.title": "{count} selected",
+    "multi.help":
+      "Drag any of the selected items to move everything at once, or use the arrow keys (shift for one metre). R turns, Delete removes, Ctrl+D duplicates.",
+    "multi.turnCcw": "Turn anticlockwise",
+    "multi.turnCw": "Turn clockwise",
+    "multi.duplicate": "Duplicate selection",
+    "multi.remove": "Remove {count} items",
+    "area.objects.title": "Columns and existing equipment",
+    "nav.status.objects": "{count} objects",
+    "area.objects.kind": "Object type",
+    "area.objects.why":
+      "Whatever stands in the hall but is not a new machine: columns, pallet racks, benches, machines that will stay — and forklifts and staff, to see how they move around the line.",
+    "area.objects.how":
+      "Click in the plan to place the object, or drag a box for your own size. The tool stays selected so you can place a row of columns.",
+    "area.objects.list": "Placed objects",
+    "area.objects.empty":
+      "No objects yet. Choose a type above and click in the plan.",
+    "area.underlay.title": "Floor plan as background",
+    "area.underlay.on": "Added",
+    "area.underlay.off": "None",
+    "area.underlay.why":
+      "Add an image or PDF of the building’s floor plan underneath the layout. Slanted walls, columns and existing machines show up straight away, and you draw what should be checked on top — an angled wall, the columns, what stays.",
+    "area.underlay.pick": "Choose floor plan",
+    "area.underlay.loading": "Reading the drawing …",
+    "area.underlay.error":
+      "The file could not be read. Use an image (png, jpg) or a PDF.",
+    "area.underlay.width": "Width",
+    "area.underlay.scaleHelp":
+      "Scale: enter how wide the drawing is in reality. Measure a known wall on the drawing with the Measure tool and adjust the width until the dimension matches.",
+    "area.underlay.opacity": "Visibility",
+    "area.underlay.fit": "Place in hall corner",
+    "area.underlay.private":
+      "The drawing is only stored in your browser. It is not included in the share link or the quote.",
   },
 
   de: {
@@ -1647,7 +1848,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.hall.title": "Hallenmaße",
     "area.site.title": "Die Halle",
     "area.site.why":
-      "Die Maße der Halle, ihre Wände und die Flächen darin. Alles, was steht, bevor eine einzige Maschine hineingezogen wird.",
+      "Die Maße der Halle, Wände, Tore, Stützen und was bereits in der Halle steht. Alles, was beeinflusst, wo die neuen Maschinen stehen können.",
     "area.plant.title": "Die Anlage",
     "area.plant.why":
       "Die Maschinen, die Sie wollen, und wo sie in der Halle stehen.",
@@ -1678,9 +1879,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.line.title": "Maschinen in der Linie",
     "area.line.why":
       "Ihre Auswahl in Flussreihenfolge und was das Regelwerk dazu sagt. Fehler müssen behoben werden, bevor das Angebot sinnvoll ist.",
-    "area.product.title": "Das Paket",
+    "area.product.title": "Paket und Leistung",
     "area.product.why":
-      "Holzbreite, Paketmaße und -gewicht sowie Pakete pro Stunde. Die Maschinen werden anhand dieser Werte ausgewählt und geprüft.",
+      "Paketmaße und -gewicht, Holzbreite und Pakete pro Stunde. Geben Sie sie vor der Maschinenwahl an: Die Regeln prüfen die Maschinen anhand dieser Werte, und die Länge der Förderer folgt dem Paket.",
     "area.quote.title": "Angebotsunterlage",
     "area.quote.why":
       "Preis, Zeichnung und Maschinenliste in einem Dokument zusammenstellen oder die Konfiguration per Link teilen.",
@@ -1972,9 +2173,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     /* Guide, tips och start- och slutpunkter */
     "tip.select.title": "Auswählen und verschieben",
     "tip.select.body":
-      "Klicken Sie auf eine Maschine, ein Tor oder eine Zone, um sie anzuzeigen und zu ändern. Ziehen zum Verschieben. Ziehen Sie an Kante oder Ecke der Halle, um die Fläche zu ändern.",
+      "Klicken Sie auf etwas, um es zu sehen und zu ändern, und ziehen Sie es zum Verschieben. Umschalt-Klick wählt mehrere aus, ein über den Boden gezogenes Rechteck rahmt ein, und ein Doppelklick auf eine Maschine wählt die ganze Linie aus — dann bewegt sich alles mit einem Zug. Ziehen Sie an Kante oder Ecke der Halle, um die Fläche zu ändern.",
     "tip.select.hint":
-      "Klicken zum Auswählen, ziehen zum Verschieben. An Kante oder Ecke der Halle ziehen, um die Fläche zu ändern.",
+      "Klicken zum Auswählen, Umschalt-Klick für mehrere, Rechteck ziehen zum Einrahmen. Doppelklick auf eine Maschine wählt die ganze Linie aus.",
     "tip.wall.title": "Wand zeichnen",
     "tip.wall.body":
       "Trenn- und Innenwände. Ziehen Sie in Richtung der Wand — sie wird automatisch gerade und rastet an benachbarten Wänden ein. Die Außenwände der Halle sind bereits vorhanden.",
@@ -2049,5 +2250,107 @@ export const MESSAGES: Record<Locale, Messages> = {
     "guide.quote.why":
       "Preis, Zeichnung und Maschinenliste in einem teilbaren Dokument.",
     "guide.quote.go": "Angebotsunterlage zusammenstellen",
+    "rail.tools": "Werkzeuge",
+    "rail.layers": "Anzeigen",
+    "rail.zones": "Maschinenzonen",
+    "rail.flow": "Flussrichtung",
+    "cad.flow": "Flussrichtung anzeigen",
+    "tip.flow.body":
+      "Ein Pfeil durch jede Maschine, vom Einlauf zum Auslauf, damit Sie sehen, in welche Richtung die Pakete durch die Linie laufen. Taste P.",
+    "tool.object": "Objekt",
+    "tip.object.title": "Objekte platzieren",
+    "tip.object.body":
+      "Stapler, Personal, Werkbänke, Stützen, Palettenregale und Maschinen, die bereits in der Halle stehen. Klicken Sie, um ein Objekt in seiner üblichen Größe zu platzieren, oder ziehen Sie für eigene Maße. Objekte erscheinen nicht in der Maschinenliste des Angebots.",
+    "tip.object.hint":
+      "Klicken zum Platzieren, ziehen für eigene Maße. Das Werkzeug bleibt aktiv, bis Sie Esc drücken.",
+    "object.truck": "Stapler",
+    "object.truck.hint":
+      "Ein Gegengewichtsstapler mit Gabeln, 3,6 × 1,3 m. Zeigt, wo der Stapler arbeitet; er sperrt die Fläche nicht.",
+    "object.person": "Personal",
+    "object.person.hint":
+      "Ein Bediener oder anderes Personal. Zeigt, wo Menschen stehen und sich bewegen; sperrt die Fläche nicht.",
+    "object.bench": "Werkbank",
+    "object.bench.hint":
+      "Eine Werkbank oder ein Tisch, 2,0 × 0,8 m. Wo die Bank steht, kann keine Maschine stehen.",
+    "object.pillar": "Stütze",
+    "object.pillar.hint":
+      "Eine Stütze des Hallentragwerks, 0,5 × 0,5 m. Klicken Sie an jede Stützenposition. Eine Maschine kann nicht in einer Stütze stehen.",
+    "object.rack": "Palettenregal",
+    "object.rack.hint":
+      "Ein Palettenregal oder anderes Lagerregal, 2,7 × 1,1 m. Eine Maschine kann nicht im Regal stehen.",
+    "object.existing": "Vorhandene Maschine",
+    "object.existing.hint":
+      "Eine Maschine oder Ausrüstung, die bereits in der Halle steht und bleibt. Ziehen Sie sie in ihren Maßen auf und benennen Sie sie im Panel. Neue Maschinen dürfen nicht darin stehen.",
+    "zone.outside": "Außerhalb der Halle",
+    "zone.outside.hint":
+      "Ein Teil des Rechtecks, der kein Boden ist: So wird eine L- oder U-förmige Halle gezeichnet. Hier dürfen keine Maschinen stehen.",
+    "zone.angled": "Schräge Wand",
+    "zone.angled.hint":
+      "Eine abgeschnittene Ecke: die Fläche außerhalb einer schrägen Wand. Ziehen Sie ein Rechteck in die Ecke; die Diagonale wird zur Wand. Mit R drehen, wenn die falsche Ecke schräg ist.",
+    "cad.drawn.zone":
+      "Ziehen zum Verschieben. Auswählen, um Art, Maße zu ändern oder zu entfernen.",
+    "cad.drawn.object":
+      "Ziehen zum Verschieben. Auswählen, um Art, Maße zu ändern oder zu entfernen.",
+    "rule.hitObject.t": "Die Maschine steht in einem Objekt",
+    "rule.tooShort.t": "Die Maschine ist kürzer als das Paket",
+    "rule.tooShort.d":
+      "{machine} ist {has} m lang, aber die Pakete sind {pkg} m, und die Maschine muss mindestens {need} m lang sein. Wählen Sie eine längere Ausführung oder klicken Sie auf Länge an Paket anpassen.",
+    "inspector.objectKind": "Objektart",
+    "inspector.selectLine": "Ganze Linie auswählen",
+    "inspector.packageNeeds": "Das Paket erfordert",
+    "inspector.fitPackage": "Länge an Paket anpassen",
+    "list.title": "Objekte im Layout",
+    "list.machine": "Maschine",
+    "list.kind.wall": "Wand",
+    "list.kind.door": "Tor",
+    "list.kind.zone": "Zone",
+    "list.kind.object": "Objekt",
+    "list.kind.dimension": "Maß",
+    "list.machines": "Maschinen",
+    "list.walls": "Wände und Tore",
+    "list.zones": "Zonen",
+    "list.objects": "Weitere Objekte",
+    "list.dimensions": "Maße",
+    "list.selectAll": "Alle auswählen",
+    "list.empty":
+      "Noch nichts im Layout. Was Sie zeichnen und hineinziehen, erscheint hier.",
+    "list.doubleClick": "Doppelklick wählt die ganze Linie aus",
+    "list.hasError": "Hat Fehler zu beheben",
+    "list.hasWarning": "Hat Warnungen",
+    "list.keys":
+      "Umschalt-Klick wählt mehrere aus. Doppelklick auf eine Maschine wählt die ganze Linie aus. Ziehen Sie ein Rechteck im Plan, um einzurahmen.",
+    "multi.title": "{count} ausgewählt",
+    "multi.help":
+      "Ziehen Sie eines der ausgewählten Objekte, um alles auf einmal zu verschieben, oder nutzen Sie die Pfeiltasten (Umschalt für einen Meter). R dreht, Entf löscht, Strg+D kopiert.",
+    "multi.turnCcw": "Gegen den Uhrzeigersinn drehen",
+    "multi.turnCw": "Im Uhrzeigersinn drehen",
+    "multi.duplicate": "Auswahl kopieren",
+    "multi.remove": "{count} Objekte entfernen",
+    "area.objects.title": "Stützen und Bestand",
+    "nav.status.objects": "{count} Objekte",
+    "area.objects.kind": "Objektart",
+    "area.objects.why":
+      "Was in der Halle steht, aber keine neue Maschine ist: Stützen, Palettenregale, Werkbänke, Maschinen, die bleiben — und Stapler und Personal, um zu sehen, wie sie sich um die Linie bewegen.",
+    "area.objects.how":
+      "Klicken Sie in den Plan, um das Objekt zu platzieren, oder ziehen Sie ein Rechteck für eigene Maße. Das Werkzeug bleibt aktiv, damit Sie eine Reihe Stützen setzen können.",
+    "area.objects.list": "Platzierte Objekte",
+    "area.objects.empty":
+      "Noch keine Objekte. Wählen Sie oben eine Art und klicken Sie in den Plan.",
+    "area.underlay.title": "Grundriss als Unterlage",
+    "area.underlay.on": "Eingefügt",
+    "area.underlay.off": "Keiner",
+    "area.underlay.why":
+      "Legen Sie ein Bild oder PDF des Hallengrundrisses unter das Layout. Schräge Wände, Stützen und vorhandene Maschinen sind sofort sichtbar, und Sie zeichnen darüber ein, was geprüft werden soll — eine schräge Wand, die Stützen, was bleibt.",
+    "area.underlay.pick": "Grundriss wählen",
+    "area.underlay.loading": "Zeichnung wird gelesen …",
+    "area.underlay.error":
+      "Die Datei konnte nicht gelesen werden. Verwenden Sie ein Bild (png, jpg) oder ein PDF.",
+    "area.underlay.width": "Breite",
+    "area.underlay.scaleHelp":
+      "Maßstab: Geben Sie an, wie breit die Zeichnung in Wirklichkeit ist. Messen Sie eine bekannte Wand auf der Zeichnung mit dem Messwerkzeug und passen Sie die Breite an, bis das Maß stimmt.",
+    "area.underlay.opacity": "Sichtbarkeit",
+    "area.underlay.fit": "In die Hallenecke legen",
+    "area.underlay.private":
+      "Die Zeichnung wird nur in Ihrem Browser gespeichert. Sie ist weder im Freigabelink noch im Angebot enthalten.",
   },
 };

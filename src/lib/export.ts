@@ -243,7 +243,9 @@ export function planDxf(config: Configuration, layout: LayoutResult): string {
         ? "VAGG"
         : d.kind === "door"
           ? "PORT"
-          : `ZON-${zoneDef(d.zone).id.toUpperCase()}`;
+          : d.kind === "object"
+            ? `OBJEKT-${(d.object ?? "existing").toUpperCase()}`
+            : `ZON-${zoneDef(d.zone).id.toUpperCase()}`;
     const box = { x: d.x, y: d.y, l: d.l, w: d.w };
     out.push(...rect(layer, box));
     if (d.name)

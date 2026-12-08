@@ -307,6 +307,51 @@ export function MachineForm({
                 </Grid>
               </div>
             ) : null}
+            {/*
+              Längden ur paketet: för maskiner som bär paketet på längden.
+              Avslagen sparas som null, så att repots grundregel inte läggs
+              tillbaka vid nästa start.
+            */}
+            <div className="mt-3">
+              <CheckField
+                label="Längden följer paketet"
+                hint="Maskinen ska vara minst så lång som paketen den bär: antal paket × paketlängd + tillägg. Det kortaste utförande som räcker väljs när maskinen dras in, och R-305 varnar om den är för kort."
+                checked={!!machine.lengthFromPackage}
+                onChange={(v) =>
+                  set(
+                    "lengthFromPackage",
+                    v ? { packages: 1, extraMm: 500 } : null,
+                  )
+                }
+              />
+              {machine.lengthFromPackage ? (
+                <div className="mt-2">
+                  <Grid cols={3}>
+                    <NumField
+                      label="Antal paket"
+                      value={machine.lengthFromPackage.packages}
+                      onChange={(v) =>
+                        set("lengthFromPackage", {
+                          ...machine.lengthFromPackage!,
+                          packages: Math.max(1, Math.round(v)),
+                        })
+                      }
+                    />
+                    <NumField
+                      label="Tillägg"
+                      asMeters
+                      value={machine.lengthFromPackage.extraMm}
+                      onChange={(v) =>
+                        set("lengthFromPackage", {
+                          ...machine.lengthFromPackage!,
+                          extraMm: Math.max(0, v),
+                        })
+                      }
+                    />
+                  </Grid>
+                </div>
+              ) : null}
+            </div>
             <div className="mt-4 border-t border-divider pt-3">
               <div className="kicker mb-1">Maskinzon</div>
               <p className="mb-2 text-[11px] leading-relaxed text-muted">

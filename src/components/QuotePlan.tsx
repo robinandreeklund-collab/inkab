@@ -4,6 +4,8 @@ import { dimensionLength } from "@/lib/dimensions";
 import { padBox } from "@/lib/projection";
 import { meters } from "@/lib/format";
 import { ZONES, zoneDef } from "@/lib/zones";
+import { OBJECTS } from "@/lib/objects";
+import { drawnLook, drawnPath } from "@/lib/drawnStyle";
 import { useT } from "@/lib/i18n";
 import { TopViewImage } from "./TopViewImage";
 import type { Box, Configuration, LayoutResult } from "@/lib/types";
@@ -159,6 +161,40 @@ export function QuotePlan({
                   stroke="#1d1f20"
                   strokeWidth={u * 1.5}
                 />
+              </g>
+            );
+          }
+          /*
+           * Övriga objekt och ytor utanför lokalen: samma utseende som i
+           * planvyn, med namnet i rutan. En vinklad vägg är en triangel.
+           */
+          if (
+            d.kind === "object" ||
+            (d.kind === "zone" &&
+              ["outside", "angled"].includes(zoneDef(d.zone).id))
+          ) {
+            const look = drawnLook(d);
+            return (
+              <g key={d.id}>
+                <path
+                  d={drawnPath(d)}
+                  fill={look.fill}
+                  stroke={look.stroke}
+                  strokeWidth={u * 1.5}
+                />
+                {d.kind === "object" ? (
+                  <text
+                    x={d.x + d.l / 2}
+                    y={d.y + d.w / 2}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fill="#1d1f20"
+                    className="num"
+                    {...text(11)}
+                  >
+                    {d.name}
+                  </text>
+                ) : null}
               </g>
             );
           }
@@ -327,6 +363,21 @@ export function QuotePlan({
           räknade förut bara truckgatan, och en plan med fyra olika ytor gick
           inte att läsa på papper utan att gissa.
         */}
+        {OBJECTS.filter((o) =>
+          config.drawn.some((d) => d.kind === "object" && d.object === o.id),
+        ).map((o) => (
+          <Legend
+            key={`o-${o.id}`}
+            swatch={
+              <span
+                className="inline-block h-2 w-3 border"
+                style={{ borderColor: o.stroke, background: o.fill }}
+              />
+            }
+          >
+            {t(o.labelKey)}
+          </Legend>
+        ))}
         {ZONES.filter((z) =>
           config.drawn.some(
             (d) => d.kind === "zone" && (d.zone ?? "other") === z.id,

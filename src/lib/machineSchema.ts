@@ -194,6 +194,14 @@ export const machineSchema = z
         message: "Minlängd får inte överstiga maxlängd.",
       })
       .optional(),
+    /** Längden följer paketet. Se lib/packageLength. */
+    lengthFromPackage: z
+      .object({
+        packages: z.number().int().min(1).max(20),
+        extraMm: z.number().int().min(0).max(20_000),
+      })
+      .nullable()
+      .optional(),
     operatorPriority: z.number().int().min(0).max(10).optional(),
 
     zones: z.array(zoneSchema).max(12),

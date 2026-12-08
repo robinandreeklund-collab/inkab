@@ -1438,6 +1438,10 @@
         "maxMm": 30000,
         "pricePerMeter": 18000
       },
+      "lengthFromPackage": {
+        "packages": 1,
+        "extraMm": 500
+      },
       "operatorPriority": 1,
       "zones": [
         {

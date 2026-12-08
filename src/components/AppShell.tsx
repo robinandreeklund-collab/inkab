@@ -33,7 +33,15 @@ export function AppShell() {
     redo,
     toggleInspector,
     toggleZones,
+    toggleFlow,
     selectedId,
+    selectedIds,
+    selectAll,
+    select,
+    duplicateSelection,
+    moveSelection,
+    turnSelection,
+    removeSelection,
     removeItem,
     removeDrawn,
     turnDrawn,
@@ -50,6 +58,8 @@ export function AppShell() {
   const [askLogin, setAskLogin] = useState(false);
   const [price, setPrice] = useState<PriceResult | null>(null);
   const priceRequest = useRef(0);
+  /** Det som kopierades med Ctrl+C. Klistras in som kopior med Ctrl+V. */
+  const clipboard = useRef<string[]>([]);
 
   useEffect(() => {
     hydrate();
@@ -121,10 +131,59 @@ export function AppShell() {
         redo();
         return;
       }
+      // Markera allt, och kopiera det markerade (Ctrl+D, eller Ctrl+C och V).
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        selectAll();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
+        clipboard.current = [...selectedIds];
+        return;
+      }
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        ["d", "v"].includes(event.key.toLowerCase())
+      ) {
+        event.preventDefault();
+        if (event.key.toLowerCase() === "v" && clipboard.current.length) {
+          useConfigStore.getState().selectMany(clipboard.current);
+        }
+        duplicateSelection();
+        clipboard.current = [...useConfigStore.getState().selectedIds];
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      /*
+       * Piltangenterna flyttar det markerade ett rastersteg, med skift en
+       * meter. Varje tryck är ett steg att ångra.
+       */
+      const arrows: Record<string, [number, number]> = {
+        arrowleft: [-1, 0],
+        arrowright: [1, 0],
+        arrowup: [0, -1],
+        arrowdown: [0, 1],
+      };
+      const arrow = arrows[event.key.toLowerCase()];
+      if (arrow && selectedIds.length) {
+        event.preventDefault();
+        const step = event.shiftKey ? 1000 : 250;
+        moveSelection({ x: arrow[0] * step, y: arrow[1] * step });
+        return;
+      }
 
       switch (event.key.toLowerCase()) {
         case "escape":
-          setTool("select");
+          // Först lämnas verktyget, sedan släpps markeringen.
+          if (useConfigStore.getState().tool !== "select") setTool("select");
+          else select(null);
+          break;
+        case "o":
+          setTool("object");
+          break;
+        case "p":
+          toggleFlow();
           break;
         case "1":
           setView("2d");
@@ -169,7 +228,8 @@ export function AppShell() {
            */
           if (!selectedId) break;
           event.preventDefault();
-          if (config.drawn.some((d) => d.id === selectedId))
+          if (selectedIds.length > 1) turnSelection(event.shiftKey ? -1 : 1);
+          else if (config.drawn.some((d) => d.id === selectedId))
             turnDrawn(selectedId);
           else if (config.line.some((i) => i.instanceId === selectedId)) {
             turnMachine(selectedId, event.shiftKey ? -1 : 1);
@@ -194,7 +254,8 @@ export function AppShell() {
         case "delete":
         case "backspace":
           if (!selectedId) break;
-          if (config.drawn.some((d) => d.id === selectedId))
+          if (selectedIds.length > 1) removeSelection();
+          else if (config.drawn.some((d) => d.id === selectedId))
             removeDrawn(selectedId);
           else if (config.dimensions?.some((d) => d.id === selectedId)) {
             useConfigStore.getState().removeDimension(selectedId);
@@ -211,6 +272,14 @@ export function AppShell() {
       removeDrawn,
       removeItem,
       selectedId,
+      selectedIds,
+      selectAll,
+      select,
+      duplicateSelection,
+      moveSelection,
+      turnSelection,
+      removeSelection,
+      toggleFlow,
       setTool,
       setView,
       toggleInspector,

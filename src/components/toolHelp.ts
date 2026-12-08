@@ -7,6 +7,7 @@ const SHORTCUT: Record<Tool, string> = {
   wall: "W",
   door: "D",
   zone: "Z",
+  object: "O",
   measure: "M",
 };
 

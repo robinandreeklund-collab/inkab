@@ -1,3 +1,4 @@
+import { MAX_DRAWN } from "./drawing";
 import { z } from "zod";
 import { migrateDrawn } from "./zones";
 import { MAX_DIMENSIONS } from "./dimensions";
@@ -47,8 +48,10 @@ export const lineItemSchema = z.object({
 export const drawnSchema = z
   .object({
     id: z.string().min(1).max(64),
-    kind: z.enum(["wall", "door", "zone", "truck", "nogo"]),
+    kind: z.enum(["wall", "door", "zone", "object", "truck", "nogo"]),
     zone: z.string().max(32).optional(),
+    object: z.string().max(32).optional(),
+    cut: z.enum(["nw", "ne", "se", "sw"]).optional(),
     name: z.string().max(120),
     x: z.number().finite(),
     y: z.number().finite(),
@@ -97,7 +100,7 @@ export const configurationSchema = z.object({
       path: ["packageWidthMinMm"],
     }),
   line: z.array(lineItemSchema).max(40),
-  drawn: z.array(drawnSchema).max(80),
+  drawn: z.array(drawnSchema).max(MAX_DRAWN),
   dimensions: z
     .array(
       z.object({

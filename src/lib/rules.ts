@@ -8,6 +8,8 @@ import {
   boxCenter,
   boxContains,
   boxesOverlap,
+  boxHitsPolygon,
+  cutTriangle,
   overlapAreaMm2,
   segmentIntersectsBox,
   unionBox,
@@ -17,6 +19,7 @@ import { CONNECT_REACH_MM, findConnections, isLinked } from "./connections";
 import type { Box, Configuration, Diagnostic, Placement } from "./types";
 import { translate } from "./i18n/translate";
 import { blocksMachines } from "./zones";
+import { requiredLengthMm } from "./packageLength";
 
 /** Textslagning på kundens språk. Se lib/i18n. */
 export type Translate = (
@@ -430,6 +433,29 @@ export function runRules(
     });
   }
 
+  /* ── R-305 Maskinen är kortare än paketet ───────────────────────────── */
+  /*
+   * Bara för maskiner där admin sagt att längden följer paketet, se
+   * lib/packageLength. En rullbana som är kortare än paketet bär det inte.
+   */
+  for (const p of line) {
+    const need = requiredLengthMm(p.machine, config.product);
+    if (need === null || p.size.lengthMm >= need) continue;
+    out.push({
+      code: "R-305",
+      severity: "warning",
+      title: t("rule.tooShort.t"),
+      detail: t("rule.tooShort.d", {
+        machine: p.machine.name,
+        has: m(p.size.lengthMm),
+        need: m(need),
+        pkg: m(config.product.packageLengthMm),
+      }),
+      instanceIds: [p.instanceId],
+      anchor: boxCenter(p.bbox),
+    });
+  }
+
   /* ── R-302 / R-303 Produkten utanför maskinens intervall ────────────── */
   const prod = config.product;
   for (const p of line) {
@@ -556,6 +582,31 @@ export function runRules(
       if (!blocksMachines(obj)) continue;
       const box: Box = { x: obj.x, y: obj.y, l: obj.l, w: obj.w };
       if (!boxesOverlap(p.bbox, box, TOUCH_TOLERANCE_MM)) continue;
+      // En vinklad vägg fyller bara triangeln i sitt hörn.
+      if (
+        obj.cut &&
+        !boxHitsPolygon(p.bbox, cutTriangle(box, obj.cut), TOUCH_TOLERANCE_MM)
+      )
+        continue;
+      /*
+       * R-405: ett övrigt objekt — en pelare, ett pallställ, en maskin som
+       * redan står i hallen. Egen kod, för det är något annat att rätta än
+       * en vägg: kunden flyttar sin maskin, inte pelaren.
+       */
+      if (obj.kind === "object") {
+        out.push({
+          code: "R-405",
+          severity: "error",
+          title: t("rule.hitObject.t"),
+          detail: t("rule.hitObj.d", {
+            machine: p.machine.name,
+            obj: obj.name,
+          }),
+          instanceIds: [p.instanceId],
+          anchor: boxCenter(p.bbox),
+        });
+        continue;
+      }
       out.push({
         code: "R-403",
         severity: "error",

@@ -1,4 +1,5 @@
 import type { ZoneId } from "./zones";
+import type { ObjectId } from "./objects";
 
 /**
  * Domänmodell för INKAB Layout Configurator.
@@ -138,6 +139,11 @@ export type Machine = {
   mountsInside?: boolean;
   /** Längden styrs av konfigurationen (sista kedjetransportören). */
   parametricLength?: { minMm: number; maxMm: number; pricePerMeter: number };
+  /**
+   * Längden följer paketet: minst `packages` paket plus `extraMm`. Null
+   * betyder att admin uttryckligen slagit av det. Se lib/packageLength.
+   */
+  lengthFromPackage?: { packages: number; extraMm: number } | null;
   /** Högre värde = mer manuellt arbete; styr var pulpeten hamnar. */
   operatorPriority?: number;
 
@@ -292,13 +298,23 @@ export type LineItem = {
  *          sorterna står i lib/zones: truckzon, spärrad yta, lageryta,
  *          operatörsplats, serviceyta, elcentral, fundament, egen zon.
  */
-export type DrawnKind = "wall" | "door" | "zone";
+export type DrawnKind = "wall" | "door" | "zone" | "object";
+
+/** Hörnet som en avskuren yta fyller: nordväst, nordost, sydost, sydväst. */
+export type Corner = "nw" | "ne" | "se" | "sw";
 
 export type DrawnObject = {
   id: string;
   kind: DrawnKind;
   /** Zonsorten, när objektet är en zon. Se lib/zones. */
   zone?: ZoneId;
+  /** Objektets sort, när det är ett övrigt objekt: truck, pelare … Se lib/objects. */
+  object?: ObjectId;
+  /**
+   * Bara halva lådan, när objektet är en avskuren yta: triangeln i det
+   * namngivna hörnet. Diagonalen är den vinklade väggen. Se lib/objects.
+   */
+  cut?: Corner;
   name: string;
   /** Världsbox, mm. */
   x: number;

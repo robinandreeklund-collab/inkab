@@ -235,10 +235,12 @@ src/
 | R-302 | Paketets mått ligger utanför maskinens intervall | fel |
 | R-303 | Paketet är för tungt | fel |
 | R-304 | Porten täcker inte hela virkesbreddsintervallet | varning |
+| R-305 | Maskinen är kortare än paketet kräver (för maskiner vars längd följer paketet) | varning |
 | R-401 | Maskinen hamnar utanför hallen | fel |
 | R-402 | Maskinen är högre än fri höjd | fel |
 | R-403 | Kollision med ritad vägg eller no-go-zon | fel |
 | R-404 | Maskinen står i en truckgata | fel |
+| R-405 | Maskinen står i ett övrigt objekt (pelare, pallställ, bänk, befintlig maskin) | fel |
 | R-501 | Beroende saknas eller maskiner kan inte kombineras | fel |
 
 **Maskinzonen vaktar sidorna, inte ändarna.** Fram och bak är kopplingsytan —

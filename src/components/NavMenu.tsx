@@ -13,6 +13,7 @@ import {
 import { meters } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { cx, Tip } from "./ui";
+import { ObjectList } from "./ObjectList";
 
 /**
  * Menyn till vänster: var man är, vad som är klart och vad som är nästa steg.
@@ -65,14 +66,14 @@ export function NavMenu() {
               ? t("nav.status.lineOk")
               : t("nav.status.lineIssues", { errors, warnings }),
           ].join(" · "),
-    product: `${t("area.optional")} · ${meters(config.product.packageWidthMinMm)}–${meters(
+    product: `${meters(config.product.packageLengthMm)} m · ${meters(config.product.packageWidthMinMm)}–${meters(
       config.product.packageWidthMaxMm,
     )} m · ${config.product.targetPackagesPerHour} pkt/h`,
     quote: t("nav.status.quote"),
   };
 
   return (
-    <nav className="scroll-thin flex h-full w-[232px] flex-none flex-col overflow-y-auto border-r border-divider bg-white">
+    <nav className="scroll-thin flex h-full w-[248px] flex-none flex-col overflow-y-auto border-r border-divider bg-white">
       <div className="border-b border-divider px-3 py-3">
         <div className="kicker">{t("nav.title")}</div>
         <div className="text-sm">
@@ -157,6 +158,8 @@ export function NavMenu() {
           );
         })}
       </ul>
+
+      <ObjectList />
     </nav>
   );
 }

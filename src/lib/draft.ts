@@ -6,8 +6,9 @@ import {
   WALL_THICKNESS_MM,
 } from "./walls";
 import { nextName } from "./drawing";
-import type { Box, DrawnKind, DrawnObject, Vec2 } from "./types";
+import type { Box, Corner, DrawnKind, DrawnObject, Vec2 } from "./types";
 import type { ZoneId } from "./zones";
+import { objectDef, type ObjectId } from "./objects";
 
 /**
  * Att rita en vägg, en port eller en zon.
@@ -40,12 +41,40 @@ const DOOR_HEIGHT_MM = 5000;
  * Modellvyn behöver den redan under draget, så att förhandsvisningen står
  * lika hög som väggen blir när man släpper.
  */
-export function draftHeight(kind: DrawnKind): number {
+export function draftHeight(kind: DrawnKind, object?: ObjectId): number {
+  if (kind === "object") return objectDef(object).size.h;
   return kind === "wall"
     ? WALL_HEIGHT_MM
     : kind === "door"
       ? DOOR_HEIGHT_MM
       : 0;
+}
+
+/**
+ * Ett objekt ställt ut med ett klick: sortens egen storlek, med mitten där
+ * man klickade. En truck, en person eller en pelare har en storlek — att
+ * behöva rita den vore att gissa ett mått verktyget redan vet.
+ */
+export function objectBox(object: ObjectId, at: Vec2): Box {
+  const { l, w } = objectDef(object).size;
+  return {
+    x: snap(at.x - l / 2),
+    y: snap(at.y - w / 2),
+    l,
+    w,
+  };
+}
+
+/**
+ * Vilket hörn en avskuren yta fyller: det hörn av hallen den ligger närmast.
+ * Ritar man i hallens nordvästra hörn är det det hörnet som är snett.
+ */
+export function nearestCorner(box: Box, hall: Hall): Corner {
+  const cx = box.x + box.l / 2;
+  const cy = box.y + box.w / 2;
+  const west = cx < hall.lengthMm / 2;
+  const north = cy < hall.widthMm / 2;
+  return north ? (west ? "nw" : "ne") : west ? "sw" : "se";
 }
 
 const snap = (v: number) => Math.round(v / DRAFT_SNAP_MM) * DRAFT_SNAP_MM;
@@ -154,10 +183,30 @@ export function commitDraft(
     hall: Hall;
     /** Zonsorten, när verktyget ritar en zon. */
     zone?: ZoneId;
+    /** Objektsorten, när verktyget ställer ut ett objekt. */
+    object?: ObjectId;
     /** Kundens ordlista, så att zonen heter samma sak som knappen. */
     t?: T;
   },
 ): DrawnObject | null {
+  if (kind === "object") {
+    const object = context.object ?? "existing";
+    // Ett klick ställer ut objektet i sin egen storlek; ett drag ger måttet.
+    const final = tooSmall(box)
+      ? objectBox(object, { x: box.x + box.l / 2, y: box.y + box.w / 2 })
+      : box;
+    return {
+      id: `${object}-${Date.now().toString(36)}`,
+      kind,
+      object,
+      name: nextName(kind, context.drawn, context.t, undefined, object),
+      x: Math.round(final.x),
+      y: Math.round(final.y),
+      l: Math.round(final.l),
+      w: Math.round(final.w),
+      h: draftHeight(kind, object),
+    };
+  }
   if (tooSmall(box)) return null;
   const final =
     kind === "door" ? box : finishDraft(kind, box, context.walls, context.hall);
@@ -166,6 +215,7 @@ export function commitDraft(
     id: `${zone ?? kind}-${Date.now().toString(36)}`,
     kind,
     ...(zone ? { zone } : {}),
+    ...(zone === "angled" ? { cut: nearestCorner(final, context.hall) } : {}),
     name: nextName(kind, context.drawn, context.t, zone),
     x: Math.round(final.x),
     y: Math.round(final.y),

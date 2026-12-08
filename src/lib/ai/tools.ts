@@ -87,7 +87,12 @@ function drawnSummary(config: Configuration) {
       id: d.id,
       // Zonsorten, inte bara "zone": assistenten ska kunna svara på vad som
       // står var i hallen, och en lageryta är inte en truckzon.
-      kind: d.kind === "zone" ? zoneDef(d.zone).id : d.kind,
+      kind:
+        d.kind === "zone"
+          ? zoneDef(d.zone).id
+          : d.kind === "object"
+            ? `object:${d.object ?? "existing"}`
+            : d.kind,
       name: d.name,
       xM: m(d.x),
       yM: m(d.y),

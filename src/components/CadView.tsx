@@ -20,6 +20,10 @@ import {
   DRAFT_SNAP_MM,
 } from "@/lib/draft";
 import { zoneDef } from "@/lib/zones";
+import { objectOf } from "@/lib/objects";
+import { drawnLook, drawnPath } from "@/lib/drawnStyle";
+import { idsInBox, selectionBox } from "@/lib/selection";
+import { DIR_VEC, transformDir } from "@/lib/geometry";
 import { HALL_LIMITS } from "@/lib/limits";
 import {
   dimensionLength,
@@ -51,6 +55,9 @@ const SNAP_MM = DRAFT_SNAP_MM;
 const PAD_MM = 4000;
 
 type Draft = { kind: Exclude<Tool, "select" | "measure">; box: Box } | null;
+
+/** Markeringsrutan medan den dras, i världskoordinater. */
+type Marquee = { from: Vec2; to: Vec2 } | null;
 
 /** Väggens och portens tjocklek, mm. */
 
@@ -89,8 +96,18 @@ export function CadView() {
     view,
     tool,
     selectedId,
+    selectedIds,
     showZones,
+    showFlow,
     select,
+    selectMany,
+    selectLine,
+    beginGesture,
+    endGesture,
+    moveSelection,
+    turnSelection,
+    objectKind,
+    underlay,
     moveMachine,
     turnMachine,
     addMachine,
@@ -111,6 +128,7 @@ export function CadView() {
   const t = useT();
   const [draft, setDraft] = useState<Draft>(null);
   const [measure, setMeasure] = useState<Measure>(null);
+  const [marquee, setMarquee] = useState<Marquee>(null);
   /** Ett sparat mått vars ände dras, innan det sparas om. */
   const [editing, setEditing] = useState<Dimension | null>(null);
 
@@ -167,12 +185,25 @@ export function CadView() {
     ];
     for (const d of config.drawn)
       boxes.push({ x: d.x, y: d.y, l: d.l, w: d.w });
+    if (underlay)
+      boxes.push({
+        x: underlay.x,
+        y: underlay.y,
+        l: underlay.widthMm,
+        w: underlay.widthMm * underlay.aspect,
+      });
     const minX = Math.min(...boxes.map((b) => b.x));
     const minY = Math.min(...boxes.map((b) => b.y));
     const maxX = Math.max(...boxes.map((b) => b.x + b.l));
     const maxY = Math.max(...boxes.map((b) => b.y + b.w));
     return { x: minX, y: minY, l: maxX - minX, w: maxY - minY };
-  }, [config.hall.lengthMm, config.hall.widthMm, layout.bounds, config.drawn]);
+  }, [
+    config.hall.lengthMm,
+    config.hall.widthMm,
+    layout.bounds,
+    config.drawn,
+    underlay,
+  ]);
 
   const viewBox = useMemo(() => {
     const framed = frozen ?? contentBox;
@@ -221,7 +252,18 @@ export function CadView() {
       startGround(event);
       return;
     }
-    select(placement.instanceId);
+    // Skift eller Ctrl lägger till och tar bort ur markeringen, utan drag.
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      select(placement.instanceId, { toggle: true });
+      return;
+    }
+    /*
+     * Står maskinen i en markering av flera följer hela markeringen med —
+     * så flyttas en linje i ett moment. Annars markeras maskinen ensam.
+     */
+    const group =
+      selectedIds.length > 1 && selectedIds.includes(placement.instanceId);
+    if (!group) select(placement.instanceId);
 
     /*
      * Koordinatsystemet låses vid draget.
@@ -251,9 +293,19 @@ export function CadView() {
      */
     const origin = { ...placement.origin };
     setFrozen(contentBox);
+    // Hela draget är ett steg att ångra, hur många rörelser det än blir.
+    beginGesture();
 
     const move = (e: PointerEvent) => {
       const now = at(e);
+      if (group) {
+        // Gruppen flyttas så att maskinen man håller i snappar till rastret.
+        moveSelection({
+          x: snap(origin.x + (now.x - start.x)) - origin.x,
+          y: snap(origin.y + (now.y - start.y)) - origin.y,
+        });
+        return;
+      }
       moveMachine(placement.instanceId, {
         x: snap(origin.x + (now.x - start.x)),
         y: snap(origin.y + (now.y - start.y)),
@@ -261,6 +313,7 @@ export function CadView() {
     };
     const up = () => {
       setFrozen(null);
+      endGesture();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
     };
@@ -277,7 +330,12 @@ export function CadView() {
       startGround(event);
       return;
     }
-    select(object.id);
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      select(object.id, { toggle: true });
+      return;
+    }
+    const group = selectedIds.length > 1 && selectedIds.includes(object.id);
+    if (!group) select(object.id);
 
     const svg = svgRef.current;
     const ctm = svg?.getScreenCTM();
@@ -294,6 +352,7 @@ export function CadView() {
     const from = { x: object.x, y: object.y };
     setFrozen(contentBox);
     setHover(null);
+    beginGesture();
     const hostWalls = doorWalls(
       walls.filter((w) => w.id !== object.id),
       config.hall,
@@ -305,6 +364,10 @@ export function CadView() {
         x: snap(from.x + (now.x - start.x)),
         y: snap(from.y + (now.y - start.y)),
       };
+      if (group) {
+        moveSelection({ x: moved.x - from.x, y: moved.y - from.y });
+        return;
+      }
       /*
        * En port hör till en vägg. Den glider längs väggen den sitter i och
        * kan hoppa över till en annan vägg eller hallens kant — redan medan
@@ -342,6 +405,7 @@ export function CadView() {
     };
     const up = () => {
       setFrozen(null);
+      endGesture();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
     };
@@ -458,12 +522,48 @@ export function CadView() {
 
   /* ── Rita vägg / no-go / mät ─────────────────────────────────────────── */
   const startGround = (event: React.PointerEvent) => {
-    if (tool === "select") {
-      select(null);
-      return;
-    }
     const start = toWorld(event);
     if (!start) return;
+
+    if (tool === "select") {
+      /*
+       * Markeringsruta. Ett klick på golvet släpper markeringen som förut;
+       * ett drag ritar en ruta och markerar det den fångar. Dragen åt höger
+       * tar det som ligger helt inuti, åt vänster allt rutan nuddar. Med
+       * skift läggs det till det som redan är markerat.
+       */
+      const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+      const screen = { x: event.clientX, y: event.clientY };
+      let latest: Marquee = null;
+      const move = (e: PointerEvent) => {
+        if (Math.hypot(e.clientX - screen.x, e.clientY - screen.y) < 4) return;
+        const now = toWorld(e);
+        if (!now) return;
+        latest = { from: start, to: now };
+        setMarquee(latest);
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        setMarquee(null);
+        const m = latest as Marquee;
+        if (!m) {
+          if (!additive) select(null);
+          return;
+        }
+        const box: Box = {
+          x: Math.min(m.from.x, m.to.x),
+          y: Math.min(m.from.y, m.to.y),
+          l: Math.abs(m.to.x - m.from.x),
+          w: Math.abs(m.to.y - m.from.y),
+        };
+        const { config: c, layout: l } = useConfigStore.getState();
+        selectMany(idsInBox(c, l, box, m.to.x < m.from.x), { add: additive });
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      return;
+    }
 
     if (tool === "measure") {
       /*
@@ -537,12 +637,27 @@ export function CadView() {
         walls,
         hall: config.hall,
         zone: zoneKind,
+        object: objectKind,
         t,
       });
       if (!object) return;
       addDrawn(object);
-      setTool("select");
+      /*
+       * Objekt och zoner ställs ofta ut i rader — en pelare i varje
+       * stomlinje, en truckgata runt varje linje. Verktyget står kvar så
+       * att nästa går att lägga direkt; Esc eller V går tillbaka.
+       */
+      if (current.kind !== "object" && current.kind !== "zone")
+        setTool("select");
     };
+
+    /*
+     * Ett klick med objektverktyget ställer ut objektet i sin egen storlek.
+     * Utan rörelse finns inget utkast, så klicket hanteras för sig.
+     */
+    if (kind === "object") {
+      latest = { kind, box: { x: start.x, y: start.y, l: 0, w: 0 } };
+    }
 
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -572,8 +687,9 @@ export function CadView() {
   );
 
   const fillFor = (p: Placement) => (p.aux ? "#ffffff" : "#f7f7f8");
+  const selectedSet = new Set(selectedIds);
   const strokeFor = (p: Placement) => {
-    if (p.instanceId === selectedId) return "#5980a6";
+    if (selectedSet.has(p.instanceId)) return "#5980a6";
     if (errorIds.has(p.instanceId)) return "#9f1239";
     if (warnIds.has(p.instanceId)) return "#b45309";
     return "#1d1f20";
@@ -759,9 +875,17 @@ export function CadView() {
           dragging={draggingMachineId !== null}
           labelFor={labelFor}
           onMachineDown={startDrag}
+          onMachineDouble={(p) => selectLine(p.instanceId)}
           onTurn={turnMachine}
+          onTurnSelection={turnSelection}
           selectedId={selectedId}
+          selectedIds={selectedIds}
+          showFlow={showFlow}
         />
+
+        {marquee ? (
+          <MarqueeBox marquee={marquee} strokeUnit={strokeUnit} />
+        ) : null}
 
         {draft ? <DraftShape draft={draft} strokeUnit={strokeUnit} /> : null}
 
@@ -860,7 +984,7 @@ export function CadView() {
           onClick={fit}
           className="pointer-events-auto kicker border border-divider bg-white px-2 py-1 hover:border-accent"
         >
-          Passa in
+          {t("cad.fit")}
         </button>
       </div>
     </div>
@@ -880,13 +1004,17 @@ function Plan2D({
   dragging,
   labelFor,
   onMachineDown,
+  onMachineDouble,
   onTurn,
+  onTurnSelection,
   onDrawnDown,
   onTurnDrawn,
   turnTitle,
   onMirror,
   mirrorTitle,
   selectedId,
+  selectedIds,
+  showFlow,
   drawn,
   hall,
   onHallResize,
@@ -909,15 +1037,23 @@ function Plan2D({
   dragging: boolean;
   labelFor: (p: Placement) => string;
   onMachineDown: (p: Placement, e: React.PointerEvent) => void;
+  /** Dubbelklick markerar hela linjen maskinen står i. */
+  onMachineDouble: (p: Placement) => void;
   onTurn: (instanceId: string, steps: number) => void;
+  onTurnSelection: (steps: number) => void;
   onDrawnDown: (o: DrawnObject, e: React.PointerEvent) => void;
   onTurnDrawn: (id: string) => void;
   turnTitle: string;
   onMirror: (instanceId: string) => void;
   mirrorTitle: string;
   selectedId: string | null;
+  selectedIds: string[];
+  showFlow: boolean;
 }) {
   const bounds = layout.bounds;
+  const underlay = useConfigStore((st) => st.underlay);
+  const selected = new Set(selectedIds);
+  const many = selectedIds.length > 1;
   const t = useT();
   const handle = strokeUnit * 7;
 
@@ -936,6 +1072,23 @@ function Plan2D({
        * Rutnätet ligger kvar innanför linjen och inte utanför: rastret är
        * golvet, och tillsammans med linjen räcker det.
        */}
+      {/*
+        Kundens planritning som underlag, under rastret. Den fångar inga
+        klick: man ritar ovanpå den, och den flyttas och skalas i panelen.
+      */}
+      {underlay ? (
+        <image
+          href={underlay.src}
+          x={underlay.x}
+          y={underlay.y}
+          width={underlay.widthMm}
+          height={underlay.widthMm * underlay.aspect}
+          opacity={underlay.opacity}
+          preserveAspectRatio="none"
+          pointerEvents="none"
+        />
+      ) : null}
+
       <g pointerEvents="none">
         <rect
           x={hallBox.x}
@@ -1041,10 +1194,15 @@ function Plan2D({
         <DrawnShape
           key={d.id}
           object={d}
-          selected={d.id === selectedId}
+          selected={selected.has(d.id)}
           strokeUnit={strokeUnit}
           onDown={onDrawnDown}
-          tip={tip(d.name, t(`cad.drawn.${d.kind}`))}
+          tip={tip(
+            d.name,
+            objectOf(d)
+              ? t(objectOf(d)!.hintKey)
+              : t(`cad.drawn.${d.kind}`),
+          )}
         />
       ))}
 
@@ -1072,6 +1230,7 @@ function Plan2D({
         <g
           key={p.instanceId}
           onPointerDown={(e) => onMachineDown(p, e)}
+          onDoubleClick={() => onMachineDouble(p)}
           style={{ cursor: "grab" }}
         >
           <rect
@@ -1081,7 +1240,7 @@ function Plan2D({
             height={p.bbox.w}
             fill={fillFor(p)}
             stroke={strokeFor(p)}
-            strokeWidth={strokeUnit * (p.instanceId === selectedId ? 2.6 : 1.4)}
+            strokeWidth={strokeUnit * (selected.has(p.instanceId) ? 2.6 : 1.4)}
             strokeDasharray={
               p.aux ? `${strokeUnit * 6} ${strokeUnit * 4}` : undefined
             }
@@ -1095,7 +1254,38 @@ function Plan2D({
         </g>
       ))}
 
+      {showFlow ? <FlowArrows layout={layout} strokeUnit={strokeUnit} /> : null}
+
       {(() => {
+        /*
+         * Flera markerade: en ram runt allt, och vridhandtaget på ramen.
+         * Gruppen vrids som en enhet kring sin mitt.
+         */
+        if (many) {
+          const box = selectionBox(config, layout, selectedIds);
+          if (!box) return null;
+          return (
+            <>
+              <rect
+                x={box.x - strokeUnit * 6}
+                y={box.y - strokeUnit * 6}
+                width={box.l + strokeUnit * 12}
+                height={box.w + strokeUnit * 12}
+                fill="none"
+                stroke="#5980a6"
+                strokeWidth={strokeUnit * 1.4}
+                strokeDasharray={`${strokeUnit * 6} ${strokeUnit * 4}`}
+                pointerEvents="none"
+              />
+              <TurnHandle
+                box={box}
+                strokeUnit={strokeUnit}
+                onTurn={onTurnSelection}
+                title={turnTitle}
+              />
+            </>
+          );
+        }
         const maskin = layout.placements.find(
           (p) => p.instanceId === selectedId,
         );
@@ -1262,31 +1452,19 @@ function DrawnShape({
   tip: ReturnType<TipHandlers>;
 }) {
   /*
-   * Varje sorts objekt har sitt eget uttryck, och zonerna hämtar sitt ur
-   * katalogen: konturens färg, ytans färg och rastret för de två sorter som
-   * alltid haft ett. En ny sorts zon får sitt utseende utan en rad här.
+   * Varje sorts objekt har sitt eget uttryck, och zonerna och de övriga
+   * objekten hämtar sitt ur sina kataloger — se lib/drawnStyle. En ny sort
+   * får sitt utseende utan en rad här.
    */
   const zone = object.kind === "zone" ? zoneDef(object.zone) : null;
-  const style = zone
-    ? {
-        fill: zone.pattern ? `url(#${zone.pattern})` : zone.tint,
-        fillOpacity: zone.pattern ? undefined : 0.1,
-        stroke: zone.stroke,
-        dash: `${strokeUnit * 6} ${strokeUnit * 4}`,
-      }
-    : object.kind === "door"
-      ? {
-          fill: "#ffffff",
-          fillOpacity: undefined as number | undefined,
-          stroke: "#5980a6",
-          dash: undefined as string | undefined,
-        }
-      : {
-          fill: "#d4d4d7",
-          fillOpacity: undefined,
-          stroke: "#1d1f20",
-          dash: undefined,
-        };
+  const look = drawnLook(object);
+  const style = {
+    fill: look.pattern ? `url(#${look.pattern})` : look.fill,
+    fillOpacity: look.pattern ? undefined : look.fillOpacity,
+    stroke: look.stroke,
+    dash: look.dashed ? `${strokeUnit * 6} ${strokeUnit * 4}` : undefined,
+  };
+  const thing = objectOf(object);
 
   const cx = object.x + object.l / 2;
   const cy = object.y + object.w / 2;
@@ -1306,11 +1484,8 @@ function DrawnShape({
       onPointerDown={(e) => onDown(object, e)}
       {...tip}
     >
-      <rect
-        x={object.x}
-        y={object.y}
-        width={object.l}
-        height={object.w}
+      <path
+        d={drawnPath(object)}
         fill={marked ? "#1d1f20" : style.fill}
         fillOpacity={marked ? 0.05 : style.fillOpacity}
         stroke={marked ? "none" : selected ? "#5980a6" : style.stroke}
@@ -1318,6 +1493,15 @@ function DrawnShape({
         strokeWidth={strokeUnit * (selected ? 2.4 : 1.2)}
         strokeDasharray={style.dash}
       />
+      {/* En pelare ritas med kryss, som på en bygglovsritning. */}
+      {thing?.id === "pillar" ? (
+        <path
+          d={`M${object.x} ${object.y}l${object.l} ${object.w}M${object.x + object.l} ${object.y}l${-object.l} ${object.w}`}
+          stroke="#ffffff"
+          strokeWidth={strokeUnit}
+          pointerEvents="none"
+        />
+      ) : null}
 
       {marked ? (
         <path
@@ -1355,6 +1539,23 @@ function DrawnShape({
         dem en i taget. No-go-zonens raster talade förut för sig själv — men
         bara så länge det fanns en enda sorts yta utöver truckgatan.
       */}
+      {object.kind === "object" && thing?.id !== "pillar" ? (
+        <text
+          x={cx}
+          y={cy + strokeUnit * 4}
+          textAnchor="middle"
+          fontSize={strokeUnit * Math.min(12, Math.max(7, object.w / strokeUnit / 4))}
+          fill={thing?.stroke ?? "#1d1f20"}
+          stroke="#ffffff"
+          strokeWidth={strokeUnit * 2}
+          strokeLinejoin="round"
+          paintOrder="stroke"
+          className="num"
+          pointerEvents="none"
+        >
+          {object.name.toUpperCase()}
+        </text>
+      ) : null}
       {object.kind === "zone" || object.kind === "door" ? (
         <text
           x={cx}
@@ -1767,6 +1968,119 @@ function DimensionLine({
   );
 }
 
+
+/** Markeringsrutan: heldragen åt höger (helt inuti), streckad åt vänster (nuddar). */
+function MarqueeBox({
+  marquee,
+  strokeUnit,
+}: {
+  marquee: NonNullable<Marquee>;
+  strokeUnit: number;
+}) {
+  const { from, to } = marquee;
+  const crossing = to.x < from.x;
+  return (
+    <rect
+      x={Math.min(from.x, to.x)}
+      y={Math.min(from.y, to.y)}
+      width={Math.abs(to.x - from.x)}
+      height={Math.abs(to.y - from.y)}
+      fill="#5980a6"
+      fillOpacity={0.08}
+      stroke="#5980a6"
+      strokeWidth={strokeUnit * 1.2}
+      strokeDasharray={crossing ? `${strokeUnit * 5} ${strokeUnit * 3}` : undefined}
+      pointerEvents="none"
+    />
+  );
+}
+
+/**
+ * Flödesriktningen: en pil genom varje maskin, från ingången till utgången.
+ *
+ * Flödespilarna togs bort i november: de ritades per port, trettio pilar
+ * ovanpå en linje med femton maskiner. Nya testare saknade ändå att se åt
+ * vilket håll paketen går. Nu är det en pil per maskin, tunn och i
+ * accentfärg, och den går att släcka (P). En maskin som vänder flödet får
+ * en knäck i mitten, så att även ett hörn läses rätt.
+ */
+function FlowArrows({
+  layout,
+  strokeUnit,
+}: {
+  layout: ReturnType<typeof useConfigStore.getState>["layout"];
+  strokeUnit: number;
+}) {
+  const u = strokeUnit;
+  return (
+    <g pointerEvents="none">
+      {layout.placements.map((p) => {
+        if (p.aux) return null;
+        const centre = {
+          x: p.bbox.x + p.bbox.l / 2,
+          y: p.bbox.y + p.bbox.w / 2,
+        };
+        const input = p.ports.find((x) => x.role === "in");
+        const output = p.ports.find((x) => x.role === "out");
+        let points: Vec2[];
+        if (input && output) {
+          points =
+            input.dir === output.dir
+              ? [input.pos, output.pos]
+              : [input.pos, centre, output.pos];
+        } else {
+          // Utan portar: längs maskinens längdriktning, genom mitten.
+          const dir = DIR_VEC[
+            transformDir("x+", { rotation: p.rotation, mirrored: p.mirrored })
+          ];
+          const half =
+            (Math.abs(dir.x) * p.bbox.l + Math.abs(dir.y) * p.bbox.w) * 0.35;
+          points = [
+            { x: centre.x - dir.x * half, y: centre.y - dir.y * half },
+            { x: centre.x + dir.x * half, y: centre.y + dir.y * half },
+          ];
+        }
+        const last = points[points.length - 1];
+        const prev = points[points.length - 2];
+        const len = Math.hypot(last.x - prev.x, last.y - prev.y) || 1;
+        const v = { x: (last.x - prev.x) / len, y: (last.y - prev.y) / len };
+        const n = { x: -v.y, y: v.x };
+        const head = u * 9;
+        const tip = last;
+        const base = { x: tip.x - v.x * head, y: tip.y - v.y * head };
+        return (
+          <g key={p.instanceId}>
+            <polyline
+              points={[...points.slice(0, -1), base]
+                .map((q) => `${q.x},${q.y}`)
+                .join(" ")}
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth={u * 4}
+              strokeOpacity={0.8}
+              strokeLinejoin="round"
+            />
+            <polyline
+              points={[...points.slice(0, -1), base]
+                .map((q) => `${q.x},${q.y}`)
+                .join(" ")}
+              fill="none"
+              stroke="#5980a6"
+              strokeWidth={u * 1.8}
+              strokeLinejoin="round"
+            />
+            <path
+              d={`M${tip.x} ${tip.y}L${base.x + (n.x * head) / 2} ${base.y + (n.y * head) / 2}L${base.x - (n.x * head) / 2} ${base.y - (n.y * head) / 2}Z`}
+              fill="#5980a6"
+              stroke="#ffffff"
+              strokeWidth={u * 0.8}
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 /**
  * Vridhandtaget på den markerade maskinen.

@@ -26,19 +26,20 @@ const none = new Set<Area>();
 
 describe("stegens ordning", () => {
   it("går från lokalen till offerten", () => {
-    expect(AREA_ORDER).toEqual(["site", "plant", "product", "quote"]);
-    expect(nextArea("site")).toBe("plant");
+    expect(AREA_ORDER).toEqual(["site", "product", "plant", "quote"]);
+    expect(nextArea("site")).toBe("product");
+    expect(nextArea("product")).toBe("plant");
     expect(previousArea("site")).toBeNull();
     expect(nextArea("quote")).toBeNull();
   });
 
-  it("räknar tre steg; paketet är valfritt och har inget nummer", () => {
-    expect(COUNTED).toEqual(["site", "plant", "quote"]);
-    expect(OPTIONAL.has("product")).toBe(true);
+  it("räknar fyra steg; paketet är steg 2, före maskinerna", () => {
+    expect(COUNTED).toEqual(["site", "product", "plant", "quote"]);
+    expect(OPTIONAL.has("product")).toBe(false);
     expect(areaNumber("site")).toBe(1);
-    expect(areaNumber("plant")).toBe(2);
-    expect(areaNumber("quote")).toBe(3);
-    expect(areaNumber("product")).toBeNull();
+    expect(areaNumber("product")).toBe(2);
+    expect(areaNumber("plant")).toBe(3);
+    expect(areaNumber("quote")).toBe(4);
   });
 });
 
@@ -97,12 +98,15 @@ describe("när ett steg är klart", () => {
     expect(isAreaDone("product", config, layout, none)).toBe(true);
   });
 
-  it("det valfria steget står aldrig i vägen för nästa", () => {
+  it("paketet kommer före maskinerna och bockas av när kunden går vidare", () => {
     const config = templateConfig("strolinje");
     config.hall.lengthMm = 60000;
     const layout = computeLayout(config);
-    // Lokalen och anläggningen klara, paketet orört: nästa är offerten.
-    expect(firstOpenArea(config, layout, none)).toBe("quote");
+    // Lokalen klar, paketet orört: nästa är paketet, inte maskinerna.
+    expect(firstOpenArea(config, layout, none)).toBe("product");
+    expect(
+      firstOpenArea(config, layout, new Set<Area>(["product"])),
+    ).toBe("quote");
   });
 });
 

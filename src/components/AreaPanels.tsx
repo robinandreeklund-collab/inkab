@@ -7,6 +7,8 @@ import { meters, parseMeters } from "@/lib/format";
 import { suggestTruckZone } from "@/lib/solver";
 import { nextName } from "@/lib/drawing";
 import { ZONES, zoneDef } from "@/lib/zones";
+import { OBJECTS, objectDef } from "@/lib/objects";
+import { drawnLook } from "@/lib/drawnStyle";
 import { MACHINE_DRAG_TYPE } from "@/lib/dragTypes";
 import { dimensionLength } from "@/lib/dimensions";
 import { clampTo, HALL_LIMITS, setProductValue } from "@/lib/limits";
@@ -103,6 +105,8 @@ function SiteArea() {
   const doors = config.drawn.filter((d) => d.kind === "door").length;
   const walls = config.drawn.filter((d) => d.kind === "wall").length;
   const zones = config.drawn.filter((d) => d.kind === "zone").length;
+  const objects = config.drawn.filter((d) => d.kind === "object").length;
+  const underlay = useConfigStore((s) => s.underlay);
   return (
     <>
       <Section
@@ -126,11 +130,25 @@ function SiteArea() {
       >
         <ZonesArea />
       </Section>
+      <Section
+        id="objects"
+        title={t("area.objects.title")}
+        meta={t("nav.status.objects", { count: objects })}
+      >
+        <ObjectsArea />
+      </Section>
+      <Section
+        id="underlay"
+        title={t("area.underlay.title")}
+        meta={underlay ? t("area.underlay.on") : t("area.underlay.off")}
+      >
+        <UnderlayArea />
+      </Section>
     </>
   );
 }
 
-/** Steg 2: maskinerna, deras ordning och var paketen kommer in. */
+/** Steg 3: maskinerna, deras ordning och var paketen kommer in. */
 function PlantArea() {
   const t = useT();
   const { config, library } = useConfigStore();
@@ -241,10 +259,13 @@ function DrawnList({ kinds, empty }: { kinds: DrawnKind[]; empty: string }) {
             aria-hidden
             className="h-2 w-2 flex-none border"
             style={{
-              borderColor:
-                d.kind === "zone" ? zoneDef(d.zone).stroke : "#1d1f20",
+              borderColor: drawnLook(d).stroke,
               background:
-                d.kind === "zone" ? `${zoneDef(d.zone).tint}33` : "transparent",
+                d.kind === "zone"
+                  ? `${zoneDef(d.zone).tint}33`
+                  : d.kind === "object"
+                    ? drawnLook(d).fill
+                    : "transparent",
             }}
           />
           <span className="min-w-0 flex-1 truncate">{d.name}</span>
@@ -444,6 +465,215 @@ function ZonesArea() {
       <Block title={t("area.zones.list")}>
         <DrawnList kinds={["zone"]} empty={t("area.zones.empty")} />
       </Block>
+    </>
+  );
+}
+
+/**
+ * Övriga objekt: det som står i hallen men inte är en INKAB-maskin.
+ *
+ * Pelare, pallställ, arbetsbänkar och maskiner som redan står där spärrar
+ * ytan (R-405). Truckar och personal är markeringar: de visar hur folk och
+ * fordon rör sig, och får stå där linjen står. Inget av det kommer med i
+ * offertens maskinlista — men allt syns i planen och på offertens ritning.
+ */
+function ObjectsArea() {
+  const t = useT();
+  const { objectKind, setObjectKind, tool, setTool } = useConfigStore();
+  const active = objectDef(objectKind);
+  return (
+    <>
+      <Block title={t("area.objects.kind")} help={t("area.objects.why")}>
+        <div className="grid grid-cols-2 gap-1">
+          {OBJECTS.map((o) => {
+            const on = tool === "object" && objectKind === o.id;
+            return (
+              <button
+                key={o.id}
+                onClick={() =>
+                  on ? setTool("select") : setObjectKind(o.id)
+                }
+                title={t(o.hintKey)}
+                className={`flex items-center gap-1.5 border px-2 py-1.5 text-left text-xs transition-colors ${
+                  on
+                    ? "border-accent bg-accent text-white"
+                    : "border-divider bg-white hover:border-accent"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className="h-2.5 w-2.5 flex-none border"
+                  style={{
+                    borderColor: on ? "#ffffff" : o.stroke,
+                    background: on ? "#ffffff" : o.fill,
+                  }}
+                />
+                <span className="min-w-0 truncate">{t(o.labelKey)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+          {t(active.hintKey)}
+        </p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+          {t("area.objects.how")}
+        </p>
+      </Block>
+      <Block title={t("area.objects.list")}>
+        <DrawnList kinds={["object"]} empty={t("area.objects.empty")} />
+      </Block>
+    </>
+  );
+}
+
+/**
+ * Planritningen som underlag: en bild eller pdf av lokalen, lagd under
+ * layouten i rätt skala. Så syns sneda väggar, pelare och det som redan
+ * står i hallen utan att ritas av — och det regelverket ska veta om ritas
+ * in ovanpå, med en vinklad vägg, pelare och befintliga maskiner.
+ */
+function UnderlayArea() {
+  const t = useT();
+  const { underlay, setUnderlay, config } = useConfigStore();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async (file: File) => {
+    setError(null);
+    setBusy(true);
+    try {
+      let src: string;
+      if (file.type === "application/pdf") {
+        const { pdfToImages } = await import("@/lib/pdfPages");
+        const pages = await pdfToImages(file, 2400);
+        if (!pages.length) throw new Error("empty");
+        src = pages[0].dataUrl;
+      } else if (file.type.startsWith("image/")) {
+        src = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+      } else {
+        throw new Error("type");
+      }
+      const aspect = await new Promise<number>((resolve) => {
+        const img = new Image();
+        img.onload = () =>
+          resolve(img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1);
+        img.onerror = () => resolve(1);
+        img.src = src;
+      });
+      setUnderlay(null);
+      setUnderlay({
+        src,
+        name: file.name,
+        aspect,
+        x: 0,
+        y: 0,
+        widthMm: config.hall.lengthMm,
+        opacity: 0.5,
+      });
+    } catch {
+      setError(t("area.underlay.error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <p className="mb-2 text-[11px] leading-relaxed text-muted">
+        {t("area.underlay.why")}
+      </p>
+      <label className="mb-2 block">
+        <span className="sr-only">{t("area.underlay.pick")}</span>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,application/pdf"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void load(file);
+            e.target.value = "";
+          }}
+          className="w-full text-[11px] file:mr-2 file:border file:border-divider file:bg-white file:px-2 file:py-1 file:text-xs hover:file:border-accent"
+        />
+      </label>
+      {busy ? (
+        <p className="text-[11px] text-muted">{t("area.underlay.loading")}</p>
+      ) : null}
+      {error ? <p className="text-[11px] text-danger">{error}</p> : null}
+      {underlay ? (
+        <>
+          <p className="mb-2 truncate text-[12px]">{underlay.name}</p>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label={`${t("area.underlay.width")} m`}>
+              <NumberInput
+                value={meters(underlay.widthMm)}
+                onCommit={(raw) => {
+                  const mm = parseMeters(raw);
+                  if (mm !== null && mm >= 1000)
+                    setUnderlay({ widthMm: mm });
+                }}
+              />
+            </Field>
+            <Field label={`${t("inspector.posX")} m`}>
+              <NumberInput
+                value={meters(underlay.x)}
+                onCommit={(raw) => {
+                  const mm = parseMeters(raw);
+                  if (mm !== null) setUnderlay({ x: mm });
+                }}
+              />
+            </Field>
+            <Field label={`${t("inspector.posY")} m`}>
+              <NumberInput
+                value={meters(underlay.y)}
+                onCommit={(raw) => {
+                  const mm = parseMeters(raw);
+                  if (mm !== null) setUnderlay({ y: mm });
+                }}
+              />
+            </Field>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
+            {t("area.underlay.scaleHelp")}
+          </p>
+          <label className="mt-2 block text-[11px] text-muted">
+            {t("area.underlay.opacity")}
+            <input
+              type="range"
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={underlay.opacity}
+              onChange={(e) =>
+                setUnderlay({ opacity: Number(e.target.value) })
+              }
+              className="mt-1 w-full accent-[#5980a6]"
+            />
+          </label>
+          <div className="mt-2 flex gap-2">
+            <Button
+              size="sm"
+              onClick={() =>
+                setUnderlay({ x: 0, y: 0, widthMm: config.hall.lengthMm })
+              }
+            >
+              {t("area.underlay.fit")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setUnderlay(null)}>
+              {t("common.remove")}
+            </Button>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {t("area.underlay.private")}
+          </p>
+        </>
+      ) : null}
     </>
   );
 }

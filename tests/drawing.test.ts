@@ -152,7 +152,7 @@ describe("planToDrawn", () => {
   });
 
   it("håller sig inom taket på antal ritade objekt", () => {
-    const walls = Array.from({ length: 100 }, (_, i) => ({
+    const walls = Array.from({ length: MAX_DRAWN + 20 }, (_, i) => ({
       from: { x: 0, y: i * 200 },
       to: { x: 5000, y: i * 200 },
     }));

@@ -64,7 +64,7 @@ export function AreaPanel({
         <>
           <header className="border-b border-divider px-3 py-3">
             <div className="flex items-center justify-between">
-              {/* Var man är i de tre stegen. Ett valfritt steg har inget nummer. */}
+              {/* Var man är i de fyra stegen. Ett valfritt steg har inget nummer. */}
               <span className="kicker">
                 {OPTIONAL.has(area)
                   ? t("area.optionalStep")

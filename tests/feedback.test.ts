@@ -339,3 +339,16 @@ describe("granskningen, andra omgången", () => {
     expect(p.x + 4000).toBe(anchor.x + anchor.l);
   });
 });
+
+describe("anmärkningar utan regelkoder för kunden", () => {
+  it("varje regel har ett kort ord på alla språk", async () => {
+    const fs = await import("node:fs");
+    const { MESSAGES: messages } = await import("@/lib/i18n/messages");
+    const src = fs.readFileSync("src/lib/rules.ts", "utf8");
+    const codes = [...new Set([...src.matchAll(/code: "(R-\d+)"/g)].map((m) => m[1]))];
+    expect(codes.length).toBeGreaterThan(10);
+    for (const locale of ["sv", "en", "de"] as const)
+      for (const code of codes)
+        expect(messages[locale][`rule.short.${code}`], `${locale} ${code}`).toBeTruthy();
+  });
+});

@@ -22,6 +22,10 @@ export type DrawnLook = {
 
 export function drawnLook(object: DrawnObject): DrawnLook {
   const obj = objectOf(object);
+  // Truck och personal är markeringar som inte spärrar: en svag ruta
+  // med streckad kant, och symbolen ovanpå (ObjectSymbol).
+  if (obj && !obj.blocking)
+    return { stroke: obj.stroke, fill: obj.fill, fillOpacity: 0.15, dashed: true };
   if (obj)
     return { stroke: obj.stroke, fill: obj.fill, fillOpacity: 1, dashed: false };
   const zone = zoneOf(object);

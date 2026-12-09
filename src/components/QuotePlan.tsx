@@ -6,6 +6,7 @@ import { meters } from "@/lib/format";
 import { ZONES, zoneDef } from "@/lib/zones";
 import { OBJECTS } from "@/lib/objects";
 import { drawnLook, drawnPath } from "@/lib/drawnStyle";
+import { ObjectSymbol } from "./ObjectSymbol";
 import { useT } from "@/lib/i18n";
 import { TopViewImage } from "./TopViewImage";
 import type { Box, Configuration, LayoutResult } from "@/lib/types";
@@ -179,10 +180,14 @@ export function QuotePlan({
                 <path
                   d={drawnPath(d)}
                   fill={look.fill}
+                  fillOpacity={look.fillOpacity}
                   stroke={look.stroke}
                   strokeWidth={u * 1.5}
+                  strokeDasharray={look.dashed ? `${u * 6} ${u * 4}` : undefined}
                 />
-                {d.kind === "object" ? (
+                {d.object === "truck" || d.object === "person" ? (
+                  <ObjectSymbol object={d} kind={d.object} color={look.stroke} />
+                ) : d.kind === "object" ? (
                   <text
                     x={d.x + d.l / 2}
                     y={d.y + d.w / 2}

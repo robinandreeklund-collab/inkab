@@ -242,6 +242,7 @@ src/
 | R-404 | Maskinen står i en truckgata | fel |
 | R-405 | Maskinen står i ett övrigt objekt (pelare, pallställ, bänk, befintlig maskin) | fel |
 | R-501 | Beroende saknas eller maskiner kan inte kombineras | fel |
+| R-602 | Maskinen står vänd åt fel håll mot sina in- och utgångar | varning |
 
 **Maskinzonen vaktar sidorna, inte ändarna.** Fram och bak är kopplingsytan —
 där står nästa maskin i linjen, och det är så en anläggning byggs. Katalogen

@@ -199,9 +199,10 @@ export function QuoteView({
                     <strong>{t("quote.issuesErrors", { errors: errors.length })}</strong>{" "}
                     {t("quote.issuesMustFix")}{" "}
                     {groupByCode(errors)
-                      .map(
-                        ({ code, title, count }) =>
-                          `${title} (${code}${count > 1 ? ` ×${count}` : ""})`,
+                      .map(({ title, count }) =>
+                        count > 1
+                          ? `${title} (${t("quote.issueTimes", { count })})`
+                          : title,
                       )
                       .join(", ")}
                     .
@@ -219,9 +220,10 @@ export function QuoteView({
                     </strong>{" "}
                     {t("quote.issuesReview")}{" "}
                     {groupByCode(warnings)
-                      .map(
-                        ({ code, title, count }) =>
-                          `${title} (${code}${count > 1 ? ` ×${count}` : ""})`,
+                      .map(({ title, count }) =>
+                        count > 1
+                          ? `${title} (${t("quote.issueTimes", { count })})`
+                          : title,
                       )
                       .join(", ")}
                     .

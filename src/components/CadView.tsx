@@ -24,6 +24,7 @@ import { objectOf } from "@/lib/objects";
 import { drawnLook, drawnPath } from "@/lib/drawnStyle";
 import { idsInBox, selectionBox } from "@/lib/selection";
 import { snapMove, type SnapGuide } from "@/lib/machineSnap";
+import { ObjectSymbol } from "./ObjectSymbol";
 import { DIR_VEC, transformDir } from "@/lib/geometry";
 import { HALL_LIMITS } from "@/lib/limits";
 import {
@@ -1551,8 +1552,7 @@ function DiagnosticBadges({
   strokeUnit: number;
   project: (v: Vec2) => Vec2;
 }) {
-  const toggleDiagnostics = useConfigStore((s) => s.toggleDiagnostics);
-  const select = useConfigStore((s) => s.select);
+  const t = useT();
 
   const anchored = layout.diagnostics
     .filter((d) => d.anchor && d.severity !== "info")
@@ -1563,57 +1563,72 @@ function DiagnosticBadges({
   return (
     <g>
       {anchored.map((d, i) => {
-        const p = project(d.anchor!);
         const isError = d.severity === "error";
         /*
-         * Brickan ska peka ut maskinen, inte täcka den. Den är liten från
-         * början och krymper till maskinens mått när maskinen är smal — en
-         * bandomföring på 0,6 m ska fortfarande synas under sin markering.
+         * Brickan sitter i maskinens övre vänstra hörn, på kanten, och säger
+         * med ett kort ord vad det gäller: "Krock", "Kapacitet". Förut stod
+         * regelkoden mitt på maskinen ("R-106"), och en testare läste den
+         * som maskinens nummer. Koden är vår, inte kundens; den finns kvar
+         * i anmärkningslistans tooltip.
          */
         const machine = layout.placements.find(
           (pl) => pl.instanceId === d.instanceIds[0],
         );
-        const base = strokeUnit * 30;
-        const fit = machine
-          ? Math.min(machine.bbox.l, machine.bbox.w) / base
-          : 1;
-        const k = Math.min(1, Math.max(0.6, fit));
-        const width = base * k;
-        const height = strokeUnit * 12 * k;
-        const key = `${Math.round(p.x)}:${Math.round(p.y)}`;
-        const row = stacked.get(key) ?? 0;
-        stacked.set(key, row + 1);
-        const y = p.y + row * (height + strokeUnit * 2);
+        const label = t(`rule.short.${d.code}`);
+        const fontSize = strokeUnit * 8.5;
+        const height = strokeUnit * 13;
+        const width = fontSize * (0.62 * label.length + 2.2);
+        const corner = machine
+          ? { x: machine.bbox.x, y: machine.bbox.y - height / 2 }
+          : { x: project(d.anchor!).x - width / 2, y: project(d.anchor!).y - height / 2 };
+        const key = machine ? machine.instanceId : `${Math.round(corner.x)}:${Math.round(corner.y)}`;
+        const offset = stacked.get(key) ?? 0;
+        stacked.set(key, offset + width + strokeUnit * 2);
+        const x = corner.x + offset;
+        const y = corner.y;
+        const icon = { x: x + fontSize * 0.75, y: y + height / 2 };
         return (
-          /*
-           * Brickan är en markering, inte en knapp. Den sitter mitt på den
-           * maskin den handlar om, och fångade den pekaren gick maskinen inte
-           * att dra — man tog tag mitt i den och ingenting hände. Felen nås
-           * i diagnostikpanelen; att peka på maskinen räcker här.
-           */
-          <g key={`${d.code}-${i}`} pointerEvents="none" opacity={0.92}>
+          <g key={`${d.code}-${i}`} pointerEvents="none" opacity={0.95}>
             <rect
-              x={p.x - width / 2}
-              y={y - height / 2}
+              x={x}
+              y={y}
               width={width}
               height={height}
-              /* Fel: röd, rund. Varning: gul, kantig. Formen skiljer dem
-                 åt också för den som inte ser färgen. */
-              rx={isError ? height / 2 : strokeUnit}
+              rx={strokeUnit * 2}
               fill={isError ? "#c8102e" : "#f2a900"}
-              stroke={isError ? "none" : "#b45309"}
+              stroke={isError ? "#ffffff" : "#b45309"}
               strokeWidth={strokeUnit * 0.8}
             />
+            {/* Fel: cirkel med kryss. Varning: triangel med utropstecken. */}
+            {isError ? (
+              <g>
+                <circle cx={icon.x} cy={icon.y} r={fontSize * 0.45} fill="#ffffff" />
+                <path
+                  d={`M${icon.x - fontSize * 0.2} ${icon.y - fontSize * 0.2}l${fontSize * 0.4} ${fontSize * 0.4}M${icon.x + fontSize * 0.2} ${icon.y - fontSize * 0.2}l${-fontSize * 0.4} ${fontSize * 0.4}`}
+                  stroke="#c8102e"
+                  strokeWidth={strokeUnit * 1.1}
+                />
+              </g>
+            ) : (
+              <g>
+                <path
+                  d={`M${icon.x} ${icon.y - fontSize * 0.5}L${icon.x + fontSize * 0.5} ${icon.y + fontSize * 0.4}H${icon.x - fontSize * 0.5}Z`}
+                  fill="#1d1f20"
+                />
+                <path
+                  d={`M${icon.x} ${icon.y - fontSize * 0.18}v${fontSize * 0.3}`}
+                  stroke="#f2a900"
+                  strokeWidth={strokeUnit * 1}
+                />
+              </g>
+            )}
             <text
-              x={p.x}
-              y={y + strokeUnit * 3 * k}
-              textAnchor="middle"
-              fontSize={strokeUnit * 8.5 * k}
+              x={x + fontSize * 1.45}
+              y={y + height / 2 + fontSize * 0.35}
+              fontSize={fontSize}
               fill={isError ? "#ffffff" : "#1d1f20"}
-              className="num"
-              pointerEvents="none"
             >
-              {isError ? "✕" : "!"} {d.code}
+              {label}
             </text>
           </g>
         );
@@ -1678,6 +1693,10 @@ function DrawnShape({
         strokeWidth={strokeUnit * (selected ? 2.4 : 1.2)}
         strokeDasharray={style.dash}
       />
+      {/* Truck och personal ritas som det de är, sedda uppifrån. */}
+      {thing?.id === "truck" || thing?.id === "person" ? (
+        <ObjectSymbol object={object} kind={thing.id} color={thing.stroke} />
+      ) : null}
       {/* En pelare ritas med kryss, som på en bygglovsritning. */}
       {thing?.id === "pillar" ? (
         <path
@@ -1724,7 +1743,10 @@ function DrawnShape({
         dem en i taget. No-go-zonens raster talade förut för sig själv — men
         bara så länge det fanns en enda sorts yta utöver truckgatan.
       */}
-      {object.kind === "object" && thing?.id !== "pillar" ? (
+      {object.kind === "object" &&
+      thing?.id !== "pillar" &&
+      thing?.id !== "truck" &&
+      thing?.id !== "person" ? (
         <text
           x={cx}
           y={cy + strokeUnit * 4}
@@ -2704,3 +2726,4 @@ function ResizeHandles({
     </g>
   );
 }
+

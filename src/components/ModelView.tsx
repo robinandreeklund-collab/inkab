@@ -1129,7 +1129,65 @@ function drawnMesh(
     mesh.position.set(0, 0.008, 0);
     return mesh;
   }
-  // Övriga objekt — truck, pelare, pallställ — står i sin höjd och färg.
+  /*
+   * Truck och personal får en enkel form i stället för en låda: en truck
+   * med mast och gafflar, en gubbe med kropp och huvud. Testarna bad om att
+   * kunna ställa ut "truck, gubbe" och se dem som det de är. Lådan finns
+   * kvar osynlig, som den yta man klickar på och som markeringen ritas kring.
+   */
+  if (object.kind === "object" && (object.object === "truck" || object.object === "person")) {
+    const def = objectDef(object.object);
+    const hit = new THREE.Mesh(
+      new THREE.BoxGeometry(l, h, w),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+    );
+    hit.position.set(object.x / 1000 + l / 2, h / 2, object.y / 1000 + w / 2);
+    const body = new THREE.MeshStandardMaterial({ color: def.fill, roughness: 0.7 });
+    const dark = new THREE.MeshStandardMaterial({ color: def.stroke, roughness: 0.6 });
+    const part = (
+      geometry: import("three").BufferGeometry,
+      material: import("three").Material,
+      x: number,
+      y: number,
+      z: number,
+    ) => {
+      const m = new THREE.Mesh(geometry, material);
+      // Delarna ritas i lådans lokala system, med origo i lådans mitt.
+      m.position.set(x, y - h / 2, z);
+      m.castShadow = true;
+      hit.add(m);
+    };
+    if (object.object === "person") {
+      const r = Math.min(l, w) / 2;
+      part(new THREE.CylinderGeometry(r * 0.55, r * 0.45, h * 0.62, 16), body, 0, h * 0.31, 0);
+      part(new THREE.SphereGeometry(r * 0.32, 16, 12), dark, 0, h * 0.75, 0);
+      part(new THREE.CylinderGeometry(r * 0.7, r * 0.6, h * 0.08, 16), dark, 0, h * 0.6, 0);
+    } else {
+      // Längs den längre sidan; gafflarna åt +x (eller +z).
+      const alongX = l >= w;
+      const L = alongX ? l : w;
+      const W = alongX ? w : l;
+      const at = (a: number, y: number, b: number): [number, number, number] =>
+        alongX ? [a, y, b] : [b, y, a];
+      const box = (dl: number, dh: number, dw: number) =>
+        alongX ? new THREE.BoxGeometry(dl, dh, dw) : new THREE.BoxGeometry(dw, dh, dl);
+      const bodyL = L * 0.62;
+      part(box(bodyL, h * 0.35, W), body, ...at(-L / 2 + bodyL / 2, h * 0.2, 0));
+      // Skyddstak på fyra stolpar.
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1])
+          part(box(0.06, h * 0.55, 0.06), dark, ...at(-L / 2 + bodyL / 2 + sx * bodyL * 0.3, h * 0.65, sz * W * 0.4));
+      part(box(bodyL * 0.7, 0.05, W * 0.9), dark, ...at(-L / 2 + bodyL / 2, h * 0.93, 0));
+      // Mast och gafflar.
+      part(box(0.12, h, W * 0.7), dark, ...at(-L / 2 + bodyL + 0.06, h * 0.5, 0));
+      const forkL = L - bodyL - 0.12;
+      for (const sz of [-1, 1])
+        part(box(forkL, 0.05, 0.12), dark, ...at(L / 2 - forkL / 2, 0.1, sz * W * 0.22));
+    }
+    return hit;
+  }
+
+  // Övriga objekt — pelare, pallställ, bänkar — står i sin höjd och färg.
   if (object.kind === "object") {
     const def = objectDef(object.object);
     const mesh = new THREE.Mesh(

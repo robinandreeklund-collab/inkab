@@ -48,7 +48,7 @@ export function ruleBasedSuggestions(
     suggestions.push({
       id: `r${index + 1}`,
       name: fix.label,
-      description: `${diagnostic.code}: ${diagnostic.detail}`,
+      description: `${diagnostic.title}: ${diagnostic.detail}`,
       config: next,
     });
   });

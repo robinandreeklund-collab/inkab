@@ -108,8 +108,14 @@ export function DiagnosticsPanel() {
           >
             <div className="mb-1 flex items-start gap-2">
               <SeverityIcon severity={severity} className="mt-0.5" />
-              <span className="flex-1 text-[13px] leading-snug">{diagnostic.title}</span>
-              <span className="num text-[10px] text-muted">{diagnostic.code}</span>
+              {/* Koden visas inte: kunden läste den som ett maskinnummer.
+                  Den finns i tooltipen, för den som ringer support. */}
+              <span
+                className="flex-1 text-[13px] leading-snug"
+                title={t("diag.codeHint", { code: diagnostic.code })}
+              >
+                {diagnostic.title}
+              </span>
             </div>
             <p className="mb-2 pl-[22px] text-xs leading-relaxed text-ink/75">
               {diagnostic.detail}

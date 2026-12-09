@@ -17,8 +17,32 @@ import { Button } from "./ui";
  * Varje steg pekar på ett element med `data-tour="…"`. Finns det inte på
  * skärmen (panelen är ihopfälld, till exempel) visas rutan mitt på skärmen.
  */
-const DONE_KEY = "inkab.tour.v1";
+/**
+ * "off" när kunden bett att slippa guiden. Att hoppa över eller gå igenom
+ * guiden räknas inte: den visas ändå vid nästa nya projekt, tills kunden
+ * själv kryssar i att den inte ska visas automatiskt.
+ */
+const OFF_KEY = "inkab.tour.v2";
 export const TOUR_EVENT = "inkab:tour";
+
+/** Satt av startsidan när ett nytt projekt öppnas; läses när guiden monteras. */
+let requested = false;
+
+function autoAllowed(): boolean {
+  try {
+    return localStorage.getItem(OFF_KEY) !== "off";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ber guiden starta när arbetsytan visas. Startsidan anropar den när ett nytt
+ * projekt påbörjas — guiden sitter i arbetsytan, som inte finns ännu.
+ */
+export function requestTour() {
+  if (autoAllowed()) requested = true;
+}
 
 const STEPS: { target?: string; key: string }[] = [
   { key: "welcome" },
@@ -44,15 +68,18 @@ export function Tour() {
   const [index, setIndex] = useState<number | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
 
+  const [auto, setAuto] = useState(true);
+
   useEffect(() => {
-    let seen = true;
-    try {
-      seen = localStorage.getItem(DONE_KEY) === "done";
-    } catch {
-      /* privat läge: visa inte om och om igen */
-    }
-    // En stund efter start, så att panelerna hunnit ritas.
-    const timer = seen ? null : setTimeout(() => setIndex(0), 600);
+    setAuto(autoAllowed());
+    // En stund efter start, så att panelerna hunnit ritas. Begäran nollas
+    // först när guiden öppnas: React kan montera effekten två gånger.
+    const timer = requested
+      ? setTimeout(() => {
+          requested = false;
+          setIndex(0);
+        }, 600)
+      : null;
     const restart = () => setIndex(0);
     window.addEventListener(TOUR_EVENT, restart);
     return () => {
@@ -61,14 +88,17 @@ export function Tour() {
     };
   }, []);
 
-  const finish = useCallback(() => {
-    setIndex(null);
+  const finish = useCallback(() => setIndex(null), []);
+
+  const toggleAuto = (on: boolean) => {
+    setAuto(on);
     try {
-      localStorage.setItem(DONE_KEY, "done");
+      if (on) localStorage.removeItem(OFF_KEY);
+      else localStorage.setItem(OFF_KEY, "off");
     } catch {
-      /* ingenting att spara */
+      /* utan lagring gäller valet bara nu */
     }
-  }, []);
+  };
 
   const step = index === null ? null : STEPS[index];
 
@@ -154,7 +184,7 @@ export function Tour() {
             ) : null}
           </mask>
         </defs>
-        <rect width="100%" height="100%" fill="#1d2d3d" fillOpacity="0.55" mask="url(#tour-hole)" />
+        <rect width="100%" height="100%" fill="#17202a" fillOpacity="0.5" mask="url(#tour-hole)" />
         {rect ? (
           <rect
             x={rect.left - pad}
@@ -169,14 +199,26 @@ export function Tour() {
       </svg>
 
       <div
-        className="absolute border border-accent bg-white p-4 shadow-xl"
+        key={index}
+        className="anim-enter absolute rounded-lg border border-divider bg-white p-4 shadow-xl"
         style={{ ...card, width: W }}
       >
-        <div className="kicker mb-1 text-accent">
+        <div className="num mb-1 text-[12px] text-accent">
           {t("tour.progress", { n: index + 1, total: STEPS.length })}
         </div>
-        <h2 className="mb-1.5 text-lg leading-tight">{t(`tour.${step.key}.t`)}</h2>
-        <p className="mb-4 text-[13px] leading-relaxed text-ink/80">{t(`tour.${step.key}.d`)}</p>
+        <h2 className="mb-1.5 text-lg font-semibold leading-tight">{t(`tour.${step.key}.t`)}</h2>
+        <p className="mb-4 text-[13px] leading-relaxed text-subtle">{t(`tour.${step.key}.d`)}</p>
+        {index === 0 || last ? (
+          <label className="mb-3 flex cursor-pointer items-center gap-2 text-[12px] text-subtle">
+            <input
+              type="checkbox"
+              checked={!auto}
+              onChange={(e) => toggleAuto(!e.target.checked)}
+              className="h-3.5 w-3.5 accent-[#2f5f8a]"
+            />
+            {t("tour.dontShow")}
+          </label>
+        ) : null}
         <div className="flex items-center gap-2">
           {!last ? (
             <button onClick={finish} className="text-[12px] text-muted hover:text-ink hover:underline">

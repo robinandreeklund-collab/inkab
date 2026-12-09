@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import { LineBuild } from "./LineBuild";
 import { HairlineFigure } from "./HairlineFigure";
 import { MachineThumb } from "./MachineThumb";
+import { requestTour } from "./Tour";
 
 const CARD = "rounded-lg border border-[rgba(23,32,42,0.09)] bg-white";
 
@@ -19,6 +20,7 @@ export function Onboarding() {
 
   const start = (next: Parameters<typeof load>[0], what: string) => {
     load(next, { resetHistory: true, note: what });
+    requestTour();
     setScreen("configurator");
   };
 

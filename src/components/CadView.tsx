@@ -1014,6 +1014,7 @@ export function CadView() {
           selectedId={selectedId}
           selectedIds={selectedIds}
           showFlow={showFlow}
+          hideHallTitle={clearance !== null}
         />
 
         {marquee ? (
@@ -1195,6 +1196,7 @@ function Plan2D({
   selectedId,
   selectedIds,
   showFlow,
+  hideHallTitle,
   drawn,
   hall,
   onHallResize,
@@ -1229,6 +1231,8 @@ function Plan2D({
   selectedId: string | null;
   selectedIds: string[];
   showFlow: boolean;
+  /** Portens måttlinjer ligger där rubriken står; då får måtten platsen. */
+  hideHallTitle: boolean;
 }) {
   const bounds = layout.bounds;
   const underlay = useConfigStore((st) => st.underlay);
@@ -1294,13 +1298,17 @@ function Plan2D({
       <text
         x={hallBox.x}
         y={hallBox.y - 700}
+        opacity={hideHallTitle ? 0 : 1}
         fontSize={strokeUnit * 16}
         fill="#17202a"
         fillOpacity="0.55"
         className="num"
       >
-        HALL {meters(hall.lengthMm)} × {meters(hall.widthMm)} m · fri höjd{" "}
-        {meters(hall.clearHeightMm)} m
+        {t("cad.hallTitle", {
+          length: meters(hall.lengthMm),
+          width: meters(hall.widthMm),
+          height: meters(hall.clearHeightMm),
+        })}
       </text>
 
       {/* Hallens kanter: dra för att ändra ytan direkt i ritningen. Under det
@@ -1869,7 +1877,7 @@ function DoorDimensions({
     const s = p(a, at);
     const e = p(b, at);
     const label = p((a + b) / 2, at);
-    const w = strokeUnit * 46;
+    const w = strokeUnit * 62;
     const h = strokeUnit * 18;
     return (
       <g key={key}>
@@ -1949,9 +1957,9 @@ function MeasureLine({
       {measure.done ? null : (
         <>
           <rect
-            x={mid.x - u * 26}
+            x={mid.x - u * 34}
             y={mid.y - u * 14}
-            width={u * 52}
+            width={u * 68}
             height={u * 20}
             fill="#ffffff"
             stroke="#2f5f8a"

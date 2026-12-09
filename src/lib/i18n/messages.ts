@@ -1120,6 +1120,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "start.library.categories": "Kategorier",
     "start.footer": "INKAB, maskiner för paket- och virkeshantering",
     "start.footer.call": "Frågor om en layout? Ring",
+    "cad.hallTitle": "Hall {length} × {width} m, fri höjd {height} m",
   },
 
   en: {
@@ -2227,6 +2228,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "start.library.categories": "Categories",
     "start.footer": "INKAB, machines for package and timber handling",
     "start.footer.call": "Questions about a layout? Call",
+    "cad.hallTitle": "Hall {length} × {width} m, clear height {height} m",
   },
 
   de: {
@@ -3351,5 +3353,6 @@ export const MESSAGES: Record<Locale, Messages> = {
     "start.library.categories": "Kategorien",
     "start.footer": "INKAB, Maschinen für Paket- und Holzhandling",
     "start.footer.call": "Fragen zu einem Layout? Rufen Sie an",
+    "cad.hallTitle": "Halle {length} × {width} m, lichte Höhe {height} m",
   },
 };

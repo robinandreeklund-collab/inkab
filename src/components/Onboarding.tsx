@@ -7,7 +7,7 @@ import { CATEGORY_ORDER } from "@/lib/library";
 import { COMPANY } from "@/lib/company";
 import { renderUrl } from "@/lib/renders";
 import { useT } from "@/lib/i18n";
-import { LineBuild } from "./LineBuild";
+import { DemoBuild } from "./DemoBuild";
 import { HairlineFigure } from "./HairlineFigure";
 import { MachineThumb } from "./MachineThumb";
 import { requestTour } from "./Tour";
@@ -104,12 +104,7 @@ export function Onboarding() {
             ) : null}
           </div>
           <div className="min-w-0 flex-[1_1_520px]">
-            <LineBuild
-              label={t("start.anim.label")}
-              caption={t("start.anim.caption")}
-              replay={t("start.anim.replay")}
-              dimension="29,0 m"
-            />
+            <DemoBuild onOpen={() => startTemplate("demo", t("template.demo.name"))} />
           </div>
         </section>
 

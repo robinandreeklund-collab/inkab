@@ -72,7 +72,7 @@ body {
   animation: fade-in var(--t-state) var(--ease) both;
 }
 
-/* Startsidans bygganimation (LineBuild). */
+/* Startsidans bygganimation (DemoBuild). */
 .lb-build { animation: enter var(--t-enter) var(--ease) both; }
 .lb-drop { animation: lb-drop var(--t-enter) var(--ease) both; }
 .lb-flow { opacity: 0; animation: lb-flow 9s linear infinite; }

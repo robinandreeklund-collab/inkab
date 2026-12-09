@@ -1122,6 +1122,15 @@ export const MESSAGES: Record<Locale, Messages> = {
     "start.footer.call": "Frågor om en layout? Ring",
     "cad.hallTitle": "Hall {length} × {width} m, fri höjd {height} m",
     "tour.dontShow": "Visa inte guiden automatiskt vid nya projekt",
+    "start.demo.label":
+      "Demoanläggningen byggs upp: hallen, portarna och zonerna ritas, maskinerna placeras en i taget och måtten läggs ut",
+    "start.demo.hall": "Hallen ritas, {size}",
+    "start.demo.zones": "Portar och zoner: {doors} portar, {zones} zoner",
+    "start.demo.machine": "Maskin {n} av {total}: {name}",
+    "start.demo.dims": "Måtten läggs ut",
+    "start.demo.done":
+      "Klart: {machines} maskiner, {doors} portar, {zones} zoner",
+    "start.demo.open": "Öppna demon",
   },
 
   en: {
@@ -2231,6 +2240,14 @@ export const MESSAGES: Record<Locale, Messages> = {
     "start.footer.call": "Questions about a layout? Call",
     "cad.hallTitle": "Hall {length} × {width} m, clear height {height} m",
     "tour.dontShow": "Don't show the guide automatically for new projects",
+    "start.demo.label":
+      "The demo plant is built: the hall, doors and zones are drawn, the machines are placed one at a time and the dimensions are added",
+    "start.demo.hall": "Drawing the hall, {size}",
+    "start.demo.zones": "Doors and zones: {doors} doors, {zones} zones",
+    "start.demo.machine": "Machine {n} of {total}: {name}",
+    "start.demo.dims": "Adding dimensions",
+    "start.demo.done": "Done: {machines} machines, {doors} doors, {zones} zones",
+    "start.demo.open": "Open the demo",
   },
 
   de: {
@@ -3358,5 +3375,14 @@ export const MESSAGES: Record<Locale, Messages> = {
     "cad.hallTitle": "Halle {length} × {width} m, lichte Höhe {height} m",
     "tour.dontShow":
       "Die Anleitung bei neuen Projekten nicht automatisch zeigen",
+    "start.demo.label":
+      "Die Demoanlage entsteht: Halle, Tore und Zonen werden gezeichnet, die Maschinen nacheinander platziert und die Maße eingetragen",
+    "start.demo.hall": "Die Halle wird gezeichnet, {size}",
+    "start.demo.zones": "Tore und Zonen: {doors} Tore, {zones} Zonen",
+    "start.demo.machine": "Maschine {n} von {total}: {name}",
+    "start.demo.dims": "Die Maße werden eingetragen",
+    "start.demo.done":
+      "Fertig: {machines} Maschinen, {doors} Tore, {zones} Zonen",
+    "start.demo.open": "Demo öffnen",
   },
 };

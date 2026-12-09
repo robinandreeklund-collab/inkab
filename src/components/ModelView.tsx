@@ -17,6 +17,7 @@ import { orientationEuler } from "@/lib/cad/orientation";
 import { MACHINE_DRAG_TYPE } from "@/lib/dragTypes";
 import { useLocale, useT } from "@/lib/i18n";
 import { Tip, ViewBar } from "./ui";
+import { HairlineFigure } from "./HairlineFigure";
 import { toolHelp } from "./toolHelp";
 import type {
   Box,
@@ -524,7 +525,7 @@ export function ModelView() {
         ghostMesh = new THREE.Mesh(
           new THREE.BoxGeometry(l, h, w),
           new THREE.MeshStandardMaterial({
-            color: "#5980a6",
+            color: "#2f5f8a",
             transparent: true,
             opacity: 0.35,
           }),
@@ -690,7 +691,7 @@ export function ModelView() {
          * lokalen tar slut, så som en hallgräns målas på ett golv. Den
          * ligger platt, skymmer ingenting och syns från varje kameravinkel.
          */
-        const markMat = new THREE.MeshBasicMaterial({ color: "#9f1239" });
+        const markMat = new THREE.MeshBasicMaterial({ color: "#17202a" });
         const stripe = (l: number, w: number, cx: number, cz: number) => {
           const mark = new THREE.Mesh(
             new THREE.BoxGeometry(l, 0.02, w),
@@ -1071,18 +1072,24 @@ export function ModelView() {
         </div>
       ) : null}
 
+      {/*
+        Medan modellerna laddas står en vridskiva mitt i vyn i stället för en
+        tom yta. Den försvinner så fort scenen är klar.
+      */}
+      {!loaded ? (
+        <div className="anim-fade pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white">
+          <HairlineFigure name="turntable" label={t("model.loadingFigure")} className="w-[240px]" />
+          <p className="text-sm text-subtle">{status}</p>
+        </div>
+      ) : null}
+
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-2">
         <div className="flex min-w-0 flex-col items-start gap-1">
           <ViewBar note={t("model.note")} />
-          <span className="kicker max-w-full bg-paper/85 px-1 leading-relaxed">
+          <span className="kicker max-w-full rounded bg-white/85 px-1.5 py-0.5 leading-relaxed">
             {status}
           </span>
         </div>
-        {loaded ? (
-          <span className="kicker bg-paper/85 px-1">
-            {loaded.withModel}/{loaded.total} modeller
-          </span>
-        ) : null}
       </div>
     </div>
   );
@@ -1216,7 +1223,7 @@ function drawnMesh(
         ? "#52525b"
         : zoneDef(object.zone).tint
       : object.kind === "door"
-        ? "#5980a6"
+        ? "#2f5f8a"
         : "#c8ccd1";
   const flat = object.kind === "zone";
   const mesh = new THREE.Mesh(
@@ -1444,9 +1451,9 @@ function OrbitPanel({
           style={{ transform: `rotate(${-azimuth}deg)` }}
         >
           <circle cx="50" cy="50" r="30" fill="none" stroke="#d4d4d7" />
-          <path d="M50 22 L55 50 L50 46 L45 50Z" fill="#5980a6" />
+          <path d="M50 22 L55 50 L50 46 L45 50Z" fill="#2f5f8a" />
           <path d="M50 78 L55 50 L50 54 L45 50Z" fill="#d4d4d7" />
-          <text x="50" y="16" textAnchor="middle" fontSize="9" fill="#5980a6">
+          <text x="50" y="16" textAnchor="middle" fontSize="9" fill="#2f5f8a">
             X
           </text>
         </svg>
@@ -1477,7 +1484,7 @@ function OrbitPanel({
         <button
           onClick={() => onPreset("overview")}
           title={t("model.view.overview")}
-          className="kicker absolute left-1/2 top-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border border-divider bg-white/70 text-[9px] hover:border-accent"
+          className="kicker absolute left-1/2 top-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border border-divider bg-white/70 hover:border-accent"
         >
           {t("model.fit")}
         </button>
@@ -1531,7 +1538,7 @@ function dimLabel(
   THREE: typeof import("three"),
   text: string,
   height: number,
-  colour = "#5980a6",
+  colour = "#2f5f8a",
 ) {
   const FONT = 48;
   const measure = document.createElement("canvas").getContext("2d");
@@ -1641,10 +1648,10 @@ function buildDimensions(
     const big = Math.abs(x % 5) < 0.001;
     seg(x, 0.02, RY, x, 0.02, RY - (big ? 0.9 : 0.45));
     if (big)
-      add(dimLabel(THREE, String(x), 0.75, "#5980a6"), x, 0.06, RY - 1.7);
+      add(dimLabel(THREE, String(x), 0.75, "#2f5f8a"), x, 0.06, RY - 1.7);
   }
   add(
-    dimLabel(THREE, t("model.scaleUnit"), 0.7, "#5980a6"),
+    dimLabel(THREE, t("model.scaleUnit"), 0.7, "#2f5f8a"),
     bar + 1.3,
     0.06,
     RY - 0.9,
@@ -1677,7 +1684,7 @@ function buildDimensions(
     seg(x0, 0.02, CZ - 0.45, x0, 0.02, CZ + 0.45);
     seg(x1, 0.02, CZ - 0.45, x1, 0.02, CZ + 0.45);
     add(
-      dimLabel(THREE, m(b.l / 1000), 0.95, "#5980a6"),
+      dimLabel(THREE, m(b.l / 1000), 0.95, "#2f5f8a"),
       (x0 + x1) / 2,
       0.06,
       CZ + 1.1,
@@ -1691,7 +1698,7 @@ function buildDimensions(
     seg(CX - 0.45, 0.02, z0, CX + 0.45, 0.02, z0);
     seg(CX - 0.45, 0.02, z1, CX + 0.45, 0.02, z1);
     add(
-      dimLabel(THREE, m(b.w / 1000), 0.95, "#5980a6"),
+      dimLabel(THREE, m(b.w / 1000), 0.95, "#2f5f8a"),
       CX + 1.7,
       0.06,
       (z0 + z1) / 2,
@@ -1718,7 +1725,7 @@ function buildDimensions(
       seg(HX, 0, HZ, HX, h, HZ);
       seg(HX - 0.45, 0, HZ, HX + 0.45, 0, HZ);
       seg(HX - 0.45, h, HZ, HX + 0.45, h, HZ);
-      add(dimLabel(THREE, m(h), 0.9, "#5980a6"), HX - 1.3, h / 2, HZ);
+      add(dimLabel(THREE, m(h), 0.9, "#2f5f8a"), HX - 1.3, h / 2, HZ);
 
       const dashed: number[] = [HX - 0.3, CLEAR, HZ, HX + 3.2, CLEAR, HZ];
       const dashGeom = new THREE.BufferGeometry();
@@ -1743,7 +1750,7 @@ function buildDimensions(
           THREE,
           t("model.clearHeight", { h: CLEAR.toFixed(1).replace(".", ",") }),
           0.7,
-          "#5980a6",
+          "#2f5f8a",
         ),
         HX - 2.4,
         CLEAR,

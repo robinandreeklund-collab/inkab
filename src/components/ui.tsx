@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useConfigStore } from "@/store/useConfigStore";
-import { useT } from "@/lib/i18n";
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
@@ -31,14 +29,14 @@ export function Button({
   className?: string;
 }) {
   const base =
-    "inline-flex items-center justify-center gap-2 border transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap";
-  const sizes = size === "sm" ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm";
+    "inline-flex items-center justify-center gap-2 rounded border font-medium disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap";
+  const sizes = size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-9 px-3.5 text-sm";
   const variants = {
-    primary: "bg-ink text-paper border-ink hover:bg-steel",
+    primary: "bg-accent text-white border-accent hover:bg-accentdeep hover:border-accentdeep",
     secondary: active
-      ? "bg-accent text-white border-accent"
-      : "bg-white text-ink border-divider hover:border-accent",
-    ghost: "bg-transparent text-muted border-transparent hover:text-ink",
+      ? "bg-wash text-accentdeep border-[#b8c8d8]"
+      : "bg-white text-ink border-[#d3d8de] hover:bg-paper",
+    ghost: "bg-transparent text-subtle border-transparent hover:bg-paper hover:text-ink",
   }[variant];
 
   return (
@@ -69,7 +67,7 @@ export function Segmented<T extends string>({
   optionClassName?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className="flex border border-divider bg-white">
+    <div role="radiogroup" aria-label={ariaLabel} className="flex gap-0.5 rounded-md bg-[#e4e7ea] p-0.5">
       {options.map((option, index) => (
         <button
           key={option.value}
@@ -77,10 +75,12 @@ export function Segmented<T extends string>({
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
           className={cx(
-            "px-2.5 py-1 text-xs transition-colors",
+            "h-7 rounded px-2.5 text-[13px] font-medium",
             optionClassName,
-            index > 0 && "border-l border-divider",
-            value === option.value ? "bg-accent text-white" : "text-ink hover:bg-paper",
+            index > 0 && "",
+            value === option.value
+              ? "bg-white text-ink shadow-[0_1px_2px_rgba(23,32,42,0.12)]"
+              : "text-subtle hover:text-ink",
           )}
         >
           {option.label}
@@ -93,10 +93,8 @@ export function Segmented<T extends string>({
 export function SectionHeading({ index, title, action }: { index: number; title: string; action?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center gap-2">
-      <span className="flex h-4 w-4 items-center justify-center border border-divider text-[10px] text-muted num">
-        {index}
-      </span>
-      <h2 className="kicker">{title}</h2>
+      <span className="num text-[12px] text-muted">{index}</span>
+      <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
       {action ? <div className="ml-auto">{action}</div> : null}
     </div>
   );
@@ -143,7 +141,7 @@ export function NumberInput({
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="num w-full border border-divider bg-white px-2 py-1 text-sm outline-none focus:border-accent"
+        className="num h-9 w-full rounded border border-[#d3d8de] bg-white px-2.5 text-sm outline-none focus:border-accent focus:shadow-[inset_0_0_0_1px_theme(colors.accent)]"
       />
       {suffix ? <span className="text-xs text-muted">{suffix}</span> : null}
     </div>
@@ -158,7 +156,7 @@ export function Tag({ children, tone = "muted" }: { children: ReactNode; tone?: 
     warn: "border-warn text-warn",
   }[tone];
   return (
-    <span className={cx("kicker inline-block border px-1.5 py-0.5 leading-none", tones)}>{children}</span>
+    <span className={cx("inline-block rounded border px-1.5 py-0.5 text-[12px] font-medium leading-none", tones)}>{children}</span>
   );
 }
 
@@ -172,7 +170,7 @@ export function Row({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="border border-dashed border-divider px-3 py-4 text-xs text-muted">{children}</p>;
+  return <p className="rounded-md border border-dashed border-divider px-3 py-4 text-[13px] text-muted">{children}</p>;
 }
 
 /**
@@ -322,16 +320,16 @@ export function TipCard({
   }
 
   return (
-    <div role="tooltip" style={style} className="pointer-events-none border border-steel bg-steel px-2.5 py-2 text-left text-white shadow-lg">
+    <div role="tooltip" style={style} className="anim-fade pointer-events-none rounded-md bg-ink px-3 py-2 text-left text-white shadow-[0_4px_16px_rgba(23,32,42,0.18)]">
       {title ? (
         <div className="flex items-baseline justify-between gap-2 text-[13px] leading-tight">
           <span>{title}</span>
           {shortcut ? (
-            <kbd className="num border border-white/40 px-1 text-[10px] leading-4 text-white/80">{shortcut}</kbd>
+            <kbd className="num rounded border border-white/30 px-1 text-[11px] leading-4 text-white/80">{shortcut}</kbd>
           ) : null}
         </div>
       ) : null}
-      {body ? <div className="mt-1 whitespace-pre-line text-[11px] leading-relaxed text-white/80">{body}</div> : null}
+      {body ? <div className="mt-1 whitespace-pre-line text-[12px] leading-relaxed text-white/80">{body}</div> : null}
     </div>
   );
 }
@@ -345,21 +343,11 @@ export function TipCard({
  * mellan, och den står bredvid raden som säger vilken vy man ser.
  */
 export function ViewBar({ note }: { note: ReactNode }) {
-  const { view, setView } = useConfigStore();
-  const t = useT();
+  // Växlingen mellan plan och modell står nu i raden ovanför ritningen,
+  // bredvid biblioteket. Här står bara vad man ser.
   return (
     <div className="pointer-events-auto flex items-center gap-2">
-      <Segmented
-        ariaLabel={t("top.view")}
-        value={view}
-        options={[
-          { value: "2d" as const, label: "2D" },
-          { value: "model" as const, label: t("top.view.model") },
-        ]}
-        onChange={setView}
-        optionClassName="w-[52px] text-center"
-      />
-      <span className="kicker bg-paper/85 px-1">{note}</span>
+      <span className="kicker rounded bg-white/85 px-1.5 py-0.5">{note}</span>
     </div>
   );
 }
@@ -390,15 +378,15 @@ export function SeverityIcon({
     return (
       <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className={cx("flex-none", className)}>
         <path d="M8 1L15.5 14.5H.5z" fill="#f2a900" stroke="#b45309" strokeWidth="0.8" strokeLinejoin="round" />
-        <path d="M8 6v4.2" stroke="#1d1f20" strokeWidth="1.7" strokeLinecap="round" />
-        <circle cx="8" cy="12.4" r="0.95" fill="#1d1f20" />
+        <path d="M8 6v4.2" stroke="#17202a" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="8" cy="12.4" r="0.95" fill="#17202a" />
       </svg>
     );
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className={cx("flex-none", className)}>
-      <circle cx="8" cy="8" r="7" fill="none" stroke="#5980a6" strokeWidth="1.5" />
-      <path d="M8 7v4.5" stroke="#5980a6" strokeWidth="1.7" strokeLinecap="round" />
-      <circle cx="8" cy="4.6" r="0.95" fill="#5980a6" />
+      <circle cx="8" cy="8" r="7" fill="none" stroke="#2f5f8a" strokeWidth="1.5" />
+      <path d="M8 7v4.5" stroke="#2f5f8a" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="8" cy="4.6" r="0.95" fill="#2f5f8a" />
     </svg>
   );
 }

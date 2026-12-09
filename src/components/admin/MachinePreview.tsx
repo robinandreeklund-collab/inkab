@@ -37,7 +37,7 @@ export function MachinePreview({ machine }: { machine: Machine }) {
               width={zone.box.l}
               height={zone.box.w}
               fill="none"
-              stroke={zone.type === "safety" ? "#b45309" : zone.type === "pit" ? "#9f1239" : "#5980a6"}
+              stroke={zone.type === "safety" ? "#b45309" : zone.type === "pit" ? "#9f1239" : "#2f5f8a"}
               strokeOpacity="0.6"
               strokeWidth={u}
               strokeDasharray={`${u * 5} ${u * 3}`}
@@ -54,7 +54,7 @@ export function MachinePreview({ machine }: { machine: Machine }) {
           </g>
         ))}
 
-        <rect x={0} y={0} width={L} height={W} fill="#ffffff" stroke="#1d1f20" strokeWidth={u * 1.6} />
+        <rect x={0} y={0} width={L} height={W} fill="#ffffff" stroke="#17202a" strokeWidth={u * 1.6} />
 
         {/* Flödesriktningen i lokalt system går alltid längs +X. */}
         <path
@@ -72,11 +72,11 @@ export function MachinePreview({ machine }: { machine: Machine }) {
                 cx={port.pos.x}
                 cy={port.pos.y}
                 r={u * 5}
-                fill={isIn ? "#5980a6" : "#1d2d3d"}
+                fill={isIn ? "#2f5f8a" : "#1d2d3d"}
               />
               <path
                 d={`M${port.pos.x} ${port.pos.y}l${v.x * arrow} ${v.y * arrow}`}
-                stroke={isIn ? "#5980a6" : "#1d2d3d"}
+                stroke={isIn ? "#2f5f8a" : "#1d2d3d"}
                 strokeWidth={u * 1.8}
               />
               <text
@@ -84,7 +84,7 @@ export function MachinePreview({ machine }: { machine: Machine }) {
                 y={port.pos.y + v.y * arrow * 1.25 + u * 4}
                 textAnchor="middle"
                 fontSize={u * 11}
-                fill="#1d1f20"
+                fill="#17202a"
                 className="num"
               >
                 {port.id}

@@ -48,13 +48,13 @@ export function MachineThumb({
           width={boxWidth}
           height={boxHeight}
           fill="#ffffff"
-          stroke="#1d1f20"
+          stroke="#17202a"
           strokeOpacity="0.45"
           strokeWidth="1"
         />
         {machine.ports.length > 0 ? (
           <>
-            <circle cx={(44 - boxWidth) / 2} cy={13} r="1.8" fill="#5980a6" />
+            <circle cx={(44 - boxWidth) / 2} cy={13} r="1.8" fill="#2f5f8a" />
             <circle cx={(44 + boxWidth) / 2} cy={13} r="1.8" fill="#1d2d3d" />
           </>
         ) : null}

@@ -380,7 +380,7 @@ function Spinner() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" className="flex-none animate-spin" fill="none">
       <circle cx="12" cy="12" r="9" stroke="#d6dde5" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="#5980a6" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="#2f5f8a" strokeWidth="3" />
     </svg>
   );
 }

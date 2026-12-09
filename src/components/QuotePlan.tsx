@@ -86,7 +86,7 @@ export function QuotePlan({
           >
             <line
               y2={u * 26}
-              stroke="#1d1f20"
+              stroke="#17202a"
               strokeOpacity="0.28"
               strokeWidth={u * 3}
             />
@@ -100,7 +100,7 @@ export function QuotePlan({
           >
             <line
               y2={u * 18}
-              stroke="#1d1f20"
+              stroke="#17202a"
               strokeOpacity="0.45"
               strokeWidth={u * 3}
             />
@@ -114,7 +114,7 @@ export function QuotePlan({
             markerHeight="6"
             orient="auto-start-reverse"
           >
-            <path d="M0 0 L10 5 L0 10 z" fill="#1d1f20" />
+            <path d="M0 0 L10 5 L0 10 z" fill="#17202a" />
           </marker>
         </defs>
 
@@ -133,7 +133,7 @@ export function QuotePlan({
           width={hall.l}
           height={hall.w}
           fill="none"
-          stroke="#1d1f20"
+          stroke="#17202a"
           strokeWidth={u * 3}
         />
 
@@ -142,7 +142,7 @@ export function QuotePlan({
           const common = { x: d.x, y: d.y, width: d.l, height: d.w };
           if (d.kind === "wall") {
             return (
-              <rect key={d.id} {...common} fill="#1d1f20" fillOpacity="0.75" />
+              <rect key={d.id} {...common} fill="#17202a" fillOpacity="0.75" />
             );
           }
           if (d.kind === "door") {
@@ -151,7 +151,7 @@ export function QuotePlan({
                 <rect
                   {...common}
                   fill="#fff"
-                  stroke="#1d1f20"
+                  stroke="#17202a"
                   strokeWidth={u * 2}
                 />
                 <line
@@ -159,7 +159,7 @@ export function QuotePlan({
                   y1={d.y}
                   x2={d.x + d.l}
                   y2={d.y + d.w}
-                  stroke="#1d1f20"
+                  stroke="#17202a"
                   strokeWidth={u * 1.5}
                 />
               </g>
@@ -193,7 +193,7 @@ export function QuotePlan({
                     y={d.y + d.w / 2}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fill="#1d1f20"
+                    fill="#17202a"
                     className="num"
                     {...text(11)}
                   >
@@ -234,7 +234,7 @@ export function QuotePlan({
                 y={d.y + d.w / 2}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill="#1d1f20"
+                fill="#17202a"
                 className="num"
                 {...text(16)}
               >
@@ -256,7 +256,7 @@ export function QuotePlan({
                 width={z.box.l}
                 height={z.box.w}
                 fill="none"
-                stroke="#1d1f20"
+                stroke="#17202a"
                 strokeOpacity="0.3"
                 strokeWidth={u}
                 strokeDasharray={`${u * 6} ${u * 6}`}
@@ -275,7 +275,7 @@ export function QuotePlan({
               width={p.bbox.l}
               height={p.bbox.w}
               fill={p.aux || p.machine.model?.glb ? "#fff" : "#e7e7ea"}
-              stroke="#1d1f20"
+              stroke="#17202a"
               strokeWidth={u * 2}
               strokeDasharray={p.aux ? `${u * 8} ${u * 5}` : undefined}
             />
@@ -288,7 +288,7 @@ export function QuotePlan({
                 cy={p.bbox.y + p.bbox.w / 2}
                 r={u * 17}
                 fill="#fff"
-                stroke="#1d1f20"
+                stroke="#17202a"
                 strokeWidth={u * 1.2}
               />
             ) : null}
@@ -297,7 +297,7 @@ export function QuotePlan({
               y={p.bbox.y + p.bbox.w / 2}
               textAnchor="middle"
               dominantBaseline="middle"
-              fill="#1d1f20"
+              fill="#17202a"
               className="num"
               {...text(p.aux ? 15 : 22)}
             >
@@ -435,7 +435,7 @@ function Dimensions({ hall, view, u }: { hall: Box; view: Box; u: number }) {
   const tick = u * 8;
 
   return (
-    <g stroke="#1d1f20" fill="#1d1f20" strokeWidth={u * 1.5}>
+    <g stroke="#17202a" fill="#17202a" strokeWidth={u * 1.5}>
       {/* Längd */}
       <line
         x1={hall.x}
@@ -515,7 +515,7 @@ function ScaleBar({ view, u }: { view: Box; u: number }) {
         y={y - u * 6}
         width={length / 2}
         height={u * 6}
-        fill="#1d1f20"
+        fill="#17202a"
       />
       <rect
         x={x + length / 2}
@@ -523,13 +523,13 @@ function ScaleBar({ view, u }: { view: Box; u: number }) {
         width={length / 2}
         height={u * 6}
         fill="#fff"
-        stroke="#1d1f20"
+        stroke="#17202a"
         strokeWidth={u}
       />
       <text
         x={x}
         y={y + u * 14}
-        fill="#1d1f20"
+        fill="#17202a"
         className="num"
         fontSize={u * 15}
       >
@@ -539,7 +539,7 @@ function ScaleBar({ view, u }: { view: Box; u: number }) {
         x={x + length}
         y={y + u * 14}
         textAnchor="middle"
-        fill="#1d1f20"
+        fill="#17202a"
         className="num"
         fontSize={u * 15}
       >

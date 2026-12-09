@@ -539,14 +539,14 @@ function Spinner() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" className="flex-none animate-spin" fill="none">
       <circle cx="12" cy="12" r="9" stroke="#d6dde5" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="#5980a6" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="#2f5f8a" strokeWidth="3" />
     </svg>
   );
 }
 
 function Sparkle() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5980a6" strokeWidth="1.5">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2f5f8a" strokeWidth="1.5">
       <path d="M12 3 13.9 8.1 19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
       <path d="M18 16.5 18.8 18.7 21 19.5l-2.2.8L18 22.5l-.8-2.2-2.2-.8 2.2-.8z" />
     </svg>

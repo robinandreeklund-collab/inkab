@@ -822,10 +822,10 @@ export function CadView() {
   const fillFor = (p: Placement) => (p.aux ? "#ffffff" : "#f7f7f8");
   const selectedSet = new Set(selectedIds);
   const strokeFor = (p: Placement) => {
-    if (selectedSet.has(p.instanceId)) return "#5980a6";
+    if (selectedSet.has(p.instanceId)) return "#2f5f8a";
     if (errorIds.has(p.instanceId)) return "#c8102e";
     if (warnIds.has(p.instanceId)) return "#d18b00";
-    return "#1d1f20";
+    return "#17202a";
   };
   const labelFor = (p: Placement) =>
     p.aux ? p.machine.sku.split("-")[0] : String(p.pos);
@@ -918,7 +918,7 @@ export function CadView() {
             <path
               d={`M${GRID_MM} 0H0V${GRID_MM}`}
               fill="none"
-              stroke="#1d1f20"
+              stroke="#17202a"
               strokeOpacity="0.07"
               strokeWidth={strokeUnit * 0.7}
             />
@@ -932,7 +932,7 @@ export function CadView() {
           >
             <path
               d="M0 0v900"
-              stroke="#1d1f20"
+              stroke="#17202a"
               strokeOpacity="0.14"
               strokeWidth={strokeUnit * 1.2}
             />
@@ -960,7 +960,7 @@ export function CadView() {
           >
             <path
               d="M0 0v700"
-              stroke="#5980a6"
+              stroke="#2f5f8a"
               strokeOpacity="0.3"
               strokeWidth={strokeUnit}
             />
@@ -1068,9 +1068,9 @@ export function CadView() {
               y={dropAt.y - dragged.footprint.widthMm / 2}
               width={dragged.footprint.lengthMm}
               height={dragged.footprint.widthMm}
-              fill="#5980a6"
+              fill="#2f5f8a"
               fillOpacity="0.12"
-              stroke="#5980a6"
+              stroke="#2f5f8a"
               strokeWidth={strokeUnit * 2}
               strokeDasharray={`${strokeUnit * 6} ${strokeUnit * 4}`}
             />
@@ -1079,7 +1079,7 @@ export function CadView() {
               y={dropAt.y - dragged.footprint.widthMm / 2 - strokeUnit * 8}
               textAnchor="middle"
               fontSize={strokeUnit * 13}
-              fill="#5980a6"
+              fill="#2f5f8a"
               className="num"
             >
               {dragged.name}
@@ -1158,11 +1158,11 @@ export function CadView() {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between p-2">
         <ViewBar
-          note={`${t("cad.plan")} · ${t("cad.snap", { mm: SNAP_MM })}`}
+          note={`${t("cad.plan")}, ${t("cad.snap", { mm: SNAP_MM })}`}
         />
         <button
           onClick={fit}
-          className="pointer-events-auto kicker border border-divider bg-white px-2 py-1 hover:border-accent"
+          className="pointer-events-auto h-8 rounded border border-divider bg-white px-3 text-[13px] text-subtle shadow-[0_1px_2px_rgba(23,32,42,0.06)] hover:bg-paper hover:text-ink"
         >
           {t("cad.fit")}
         </button>
@@ -1283,7 +1283,7 @@ function Plan2D({
           width={hallBox.l}
           height={hallBox.w}
           fill="none"
-          stroke="#9f1239"
+          stroke="#17202a"
           strokeWidth={strokeUnit * (dragging ? 5 : 3.6)}
           strokeOpacity={dragging ? 1 : 0.9}
         />
@@ -1295,7 +1295,7 @@ function Plan2D({
         x={hallBox.x}
         y={hallBox.y - 700}
         fontSize={strokeUnit * 16}
-        fill="#1d1f20"
+        fill="#17202a"
         fillOpacity="0.55"
         className="num"
       >
@@ -1341,7 +1341,7 @@ function Plan2D({
               width={handle * 2}
               height={handle * 2}
               fill="#ffffff"
-              stroke="#5980a6"
+              stroke="#2f5f8a"
               strokeWidth={strokeUnit * 1.6}
               style={{ cursor }}
               onPointerDown={(e) => onHallResize(edge, e)}
@@ -1353,7 +1353,7 @@ function Plan2D({
             y={hallBox.w + handle + strokeUnit * 16}
             textAnchor="middle"
             fontSize={strokeUnit * 13}
-            fill="#5980a6"
+            fill="#2f5f8a"
             className="num"
             pointerEvents="none"
           >
@@ -1363,7 +1363,7 @@ function Plan2D({
             x={hallBox.l + handle + strokeUnit * 6}
             y={hallBox.w / 2 + strokeUnit * 22}
             fontSize={strokeUnit * 13}
-            fill="#5980a6"
+            fill="#2f5f8a"
             className="num"
             pointerEvents="none"
           >
@@ -1398,7 +1398,7 @@ function Plan2D({
                 width={z.box.l}
                 height={z.box.w}
                 fill={z.type === "service" ? "url(#serviceHatch)" : "none"}
-                stroke={z.type === "safety" ? "#b45309" : "#5980a6"}
+                stroke={z.type === "safety" ? "#b45309" : "#2f5f8a"}
                 strokeOpacity="0.45"
                 strokeWidth={strokeUnit}
                 strokeDasharray={`${strokeUnit * 4} ${strokeUnit * 3}`}
@@ -1454,7 +1454,7 @@ function Plan2D({
                 width={box.l + strokeUnit * 12}
                 height={box.w + strokeUnit * 12}
                 fill="none"
-                stroke="#5980a6"
+                stroke="#2f5f8a"
                 strokeWidth={strokeUnit * 1.4}
                 strokeDasharray={`${strokeUnit * 6} ${strokeUnit * 4}`}
                 pointerEvents="none"
@@ -1513,7 +1513,7 @@ function Plan2D({
         <g pointerEvents="none">
           <path
             d={`M${bounds.x} ${bounds.y - 2200}v900M${bounds.x + bounds.l} ${bounds.y - 2200}v900M${bounds.x} ${bounds.y - 1750}h${bounds.l}`}
-            stroke="#1d1f20"
+            stroke="#17202a"
             strokeOpacity="0.45"
             strokeWidth={strokeUnit}
             fill="none"
@@ -1523,7 +1523,7 @@ function Plan2D({
             y={bounds.y - 2400}
             textAnchor="middle"
             fontSize={strokeUnit * 18}
-            fill="#1d1f20"
+            fill="#17202a"
             fillOpacity="0.7"
             className="num"
           >
@@ -1613,7 +1613,7 @@ function DiagnosticBadges({
               <g>
                 <path
                   d={`M${icon.x} ${icon.y - fontSize * 0.5}L${icon.x + fontSize * 0.5} ${icon.y + fontSize * 0.4}H${icon.x - fontSize * 0.5}Z`}
-                  fill="#1d1f20"
+                  fill="#17202a"
                 />
                 <path
                   d={`M${icon.x} ${icon.y - fontSize * 0.18}v${fontSize * 0.3}`}
@@ -1626,7 +1626,7 @@ function DiagnosticBadges({
               x={x + fontSize * 1.45}
               y={y + height / 2 + fontSize * 0.35}
               fontSize={fontSize}
-              fill={isError ? "#ffffff" : "#1d1f20"}
+              fill={isError ? "#ffffff" : "#17202a"}
             >
               {label}
             </text>
@@ -1686,9 +1686,9 @@ function DrawnShape({
     >
       <path
         d={drawnPath(object)}
-        fill={marked ? "#1d1f20" : style.fill}
+        fill={marked ? "#17202a" : style.fill}
         fillOpacity={marked ? 0.05 : style.fillOpacity}
-        stroke={marked ? "none" : selected ? "#5980a6" : style.stroke}
+        stroke={marked ? "none" : selected ? "#2f5f8a" : style.stroke}
         strokeOpacity={zone?.aisle ? 0.45 : 1}
         strokeWidth={strokeUnit * (selected ? 2.4 : 1.2)}
         strokeDasharray={style.dash}
@@ -1714,7 +1714,7 @@ function DrawnShape({
               ? `M${object.x} ${cy}h${object.l}`
               : `M${cx} ${object.y}v${object.w}`
           }
-          stroke={selected ? "#5980a6" : "#1d1f20"}
+          stroke={selected ? "#2f5f8a" : "#17202a"}
           strokeWidth={strokeUnit * (selected ? 2.6 : 1.8)}
           strokeDasharray={`${strokeUnit * 9} ${strokeUnit * 5}`}
           strokeLinecap="round"
@@ -1730,7 +1730,7 @@ function DrawnShape({
               ? `M${object.x} ${cy}h${object.l}`
               : `M${cx} ${object.y}v${object.w}`
           }
-          stroke="#5980a6"
+          stroke="#2f5f8a"
           strokeWidth={strokeUnit * 2}
           strokeDasharray={`${strokeUnit * 4} ${strokeUnit * 3}`}
         />
@@ -1752,7 +1752,7 @@ function DrawnShape({
           y={cy + strokeUnit * 4}
           textAnchor="middle"
           fontSize={strokeUnit * Math.min(12, Math.max(7, object.w / strokeUnit / 4))}
-          fill={thing?.stroke ?? "#1d1f20"}
+          fill={thing?.stroke ?? "#17202a"}
           stroke="#ffffff"
           strokeWidth={strokeUnit * 2}
           strokeLinejoin="round"
@@ -1775,7 +1775,7 @@ function DrawnShape({
           fontSize={strokeUnit * (object.kind === "door" ? 13 : 16)}
           letterSpacing={strokeUnit}
           fill={
-            object.kind === "door" ? "#5980a6" : (zone?.stroke ?? "#1d1f20")
+            object.kind === "door" ? "#2f5f8a" : (zone?.stroke ?? "#17202a")
           }
           fillOpacity={object.kind === "door" ? 1 : 0.75}
           /* Porten sitter i hallens vägg, och väggen är mörk. Stödkanten
@@ -1817,9 +1817,9 @@ function DraftShape({
         y={box.y}
         width={box.l}
         height={box.w}
-        fill="#5980a6"
+        fill="#2f5f8a"
         fillOpacity="0.12"
-        stroke="#5980a6"
+        stroke="#2f5f8a"
         strokeWidth={strokeUnit * 2}
         strokeDasharray={`${strokeUnit * 6} ${strokeUnit * 4}`}
       />
@@ -1829,7 +1829,7 @@ function DraftShape({
         width={strokeUnit * 64}
         height={strokeUnit * 20}
         fill="#ffffff"
-        stroke="#5980a6"
+        stroke="#2f5f8a"
         strokeWidth={strokeUnit}
       />
       <text
@@ -1837,7 +1837,7 @@ function DraftShape({
         y={center.y + strokeUnit * 2}
         textAnchor="middle"
         fontSize={strokeUnit * 13}
-        fill="#1d1f20"
+        fill="#17202a"
         className="num"
       >
         {label}
@@ -1878,7 +1878,7 @@ function DoorDimensions({
           y1={s.y}
           x2={e.x}
           y2={e.y}
-          stroke="#5980a6"
+          stroke="#2f5f8a"
           strokeWidth={strokeUnit * 1.2}
         />
         {[s, e].map((q, i) => (
@@ -1888,7 +1888,7 @@ function DoorDimensions({
             y1={alongX ? q.y - tick : q.y}
             x2={alongX ? q.x : q.x + tick}
             y2={alongX ? q.y + tick : q.y}
-            stroke="#5980a6"
+            stroke="#2f5f8a"
             strokeWidth={strokeUnit * 1.2}
           />
         ))}
@@ -1897,7 +1897,7 @@ function DoorDimensions({
           y={label.y - h / 2}
           width={w}
           height={h}
-          fill="#5980a6"
+          fill="#2f5f8a"
         />
         <text
           x={label.x}
@@ -1940,12 +1940,12 @@ function MeasureLine({
         y1={a.y}
         x2={b.x}
         y2={b.y}
-        stroke="#5980a6"
+        stroke="#2f5f8a"
         strokeWidth={u * 1.6}
         strokeDasharray={measure.done ? `${u * 6} ${u * 3}` : undefined}
       />
-      <circle cx={a.x} cy={a.y} r={u * 3} fill="#5980a6" />
-      <circle cx={b.x} cy={b.y} r={u * 3} fill="#5980a6" />
+      <circle cx={a.x} cy={a.y} r={u * 3} fill="#2f5f8a" />
+      <circle cx={b.x} cy={b.y} r={u * 3} fill="#2f5f8a" />
       {measure.done ? null : (
         <>
           <rect
@@ -1954,7 +1954,7 @@ function MeasureLine({
             width={u * 52}
             height={u * 20}
             fill="#ffffff"
-            stroke="#5980a6"
+            stroke="#2f5f8a"
             strokeWidth={u}
           />
           <text
@@ -1962,7 +1962,7 @@ function MeasureLine({
             y={mid.y}
             textAnchor="middle"
             fontSize={u * 14}
-            fill="#1d1f20"
+            fill="#17202a"
             className="num"
           >
             {meters(dimensionLength(measure))} m
@@ -2075,7 +2075,7 @@ function DimensionLine({
   const { from: a, to: b } = dimension;
   const u = strokeUnit;
   const length = dimensionLength(dimension);
-  const colour = selected ? "#5980a6" : "#1d2d3d";
+  const colour = selected ? "#2f5f8a" : "#1d2d3d";
   // Enhetsvektor längs måttet och vinkelrätt mot det, för tvärstrecken.
   const v =
     length > 0
@@ -2164,7 +2164,7 @@ function DimensionLine({
               cy={dimension[end].y}
               r={u * 4.5}
               fill="#ffffff"
-              stroke="#5980a6"
+              stroke="#2f5f8a"
               strokeWidth={u * 1.6}
               style={{ cursor: "move" }}
               onPointerDown={(e) => onDown(end, e)}
@@ -2192,9 +2192,9 @@ function MarqueeBox({
       y={Math.min(from.y, to.y)}
       width={Math.abs(to.x - from.x)}
       height={Math.abs(to.y - from.y)}
-      fill="#5980a6"
+      fill="#2f5f8a"
       fillOpacity={0.08}
-      stroke="#5980a6"
+      stroke="#2f5f8a"
       strokeWidth={strokeUnit * 1.2}
       strokeDasharray={crossing ? `${strokeUnit * 5} ${strokeUnit * 3}` : undefined}
       pointerEvents="none"
@@ -2272,13 +2272,13 @@ function FlowArrows({
                 .map((q) => `${q.x},${q.y}`)
                 .join(" ")}
               fill="none"
-              stroke="#5980a6"
+              stroke="#2f5f8a"
               strokeWidth={u * 1.8}
               strokeLinejoin="round"
             />
             <path
               d={`M${tip.x} ${tip.y}L${base.x + (n.x * head) / 2} ${base.y + (n.y * head) / 2}L${base.x - (n.x * head) / 2} ${base.y - (n.y * head) / 2}Z`}
-              fill="#5980a6"
+              fill="#2f5f8a"
               stroke="#ffffff"
               strokeWidth={u * 0.8}
             />
@@ -2396,7 +2396,7 @@ function MirrorHandle({
         cx={cx}
         cy={cy}
         r={r}
-        fill={active ? "#5980a6" : "#fff"}
+        fill={active ? "#2f5f8a" : "#fff"}
         stroke="#1d2d3d"
         strokeWidth={strokeUnit * 1.2}
       />
@@ -2447,7 +2447,7 @@ function MachineLabel({
         y={cy + size * 0.35}
         textAnchor="middle"
         fontSize={size}
-        fill="#1d1f20"
+        fill="#17202a"
         className="num"
       >
         {label}
@@ -2486,13 +2486,13 @@ function ZoneLegend({ types }: { types: string[] }) {
     {
       type: "clearance",
       swatch: (
-        <rect x="1" y="1" width="22" height="12" fill="none" stroke="#5980a6" strokeOpacity="0.7" strokeDasharray="3 2" />
+        <rect x="1" y="1" width="22" height="12" fill="none" stroke="#2f5f8a" strokeOpacity="0.7" strokeDasharray="3 2" />
       ),
     },
     {
       type: "service",
       swatch: (
-        <rect x="1" y="1" width="22" height="12" fill="url(#legendHatch)" stroke="#5980a6" strokeOpacity="0.7" strokeDasharray="3 2" />
+        <rect x="1" y="1" width="22" height="12" fill="url(#legendHatch)" stroke="#2f5f8a" strokeOpacity="0.7" strokeDasharray="3 2" />
       ),
     },
     {
@@ -2504,7 +2504,7 @@ function ZoneLegend({ types }: { types: string[] }) {
     {
       type: "pit",
       swatch: (
-        <rect x="1" y="1" width="22" height="12" fill="none" stroke="#5980a6" strokeOpacity="0.7" strokeDasharray="3 2" />
+        <rect x="1" y="1" width="22" height="12" fill="none" stroke="#2f5f8a" strokeOpacity="0.7" strokeDasharray="3 2" />
       ),
     },
   ].filter((r) => types.includes(r.type));
@@ -2518,7 +2518,7 @@ function ZoneLegend({ types }: { types: string[] }) {
       >
         <span className="flex items-center gap-1.5">
           <svg width="18" height="10" aria-hidden>
-            <rect x="1" y="1" width="16" height="8" fill="none" stroke="#5980a6" strokeDasharray="3 2" />
+            <rect x="1" y="1" width="16" height="8" fill="none" stroke="#2f5f8a" strokeDasharray="3 2" />
           </svg>
           <span>{t(open ? "legend.zones.title" : "legend.zones.question")}</span>
         </span>
@@ -2529,7 +2529,7 @@ function ZoneLegend({ types }: { types: string[] }) {
           <svg width="0" height="0" className="absolute">
             <defs>
               <pattern id="legendHatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="4" stroke="#5980a6" strokeOpacity="0.5" strokeWidth="1" />
+                <line x1="0" y1="0" x2="0" y2="4" stroke="#2f5f8a" strokeOpacity="0.5" strokeWidth="1" />
               </pattern>
             </defs>
           </svg>
@@ -2669,7 +2669,7 @@ function LengthHandle({
         width={size}
         height={size}
         fill="#ffffff"
-        stroke="#5980a6"
+        stroke="#2f5f8a"
         strokeWidth={u * 1.8}
       />
       <path
@@ -2678,7 +2678,7 @@ function LengthHandle({
             ? `M${at.x - arrow * 0.35} ${at.y}h${arrow * 0.7}M${at.x - arrow * 0.35} ${at.y}l${arrow * 0.2} ${-arrow * 0.2}M${at.x - arrow * 0.35} ${at.y}l${arrow * 0.2} ${arrow * 0.2}M${at.x + arrow * 0.35} ${at.y}l${-arrow * 0.2} ${-arrow * 0.2}M${at.x + arrow * 0.35} ${at.y}l${-arrow * 0.2} ${arrow * 0.2}`
             : `M${at.x} ${at.y - arrow * 0.35}v${arrow * 0.7}M${at.x} ${at.y - arrow * 0.35}l${-arrow * 0.2} ${arrow * 0.2}M${at.x} ${at.y - arrow * 0.35}l${arrow * 0.2} ${arrow * 0.2}M${at.x} ${at.y + arrow * 0.35}l${-arrow * 0.2} ${-arrow * 0.2}M${at.x} ${at.y + arrow * 0.35}l${arrow * 0.2} ${-arrow * 0.2}`
         }
-        stroke="#5980a6"
+        stroke="#2f5f8a"
         strokeWidth={u * 1.3}
         fill="none"
       />
@@ -2715,7 +2715,7 @@ function ResizeHandles({
           width={size}
           height={size}
           fill="#ffffff"
-          stroke="#5980a6"
+          stroke="#2f5f8a"
           strokeWidth={strokeUnit * 1.8}
           style={{ cursor: c.cursor }}
           onPointerDown={(e) => onDown(c.id, e)}

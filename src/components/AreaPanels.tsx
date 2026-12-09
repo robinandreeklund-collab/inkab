@@ -70,7 +70,7 @@ function Section({
   const { openSections, toggleSection } = useConfigStore();
   const open = openSections.includes(id);
   return (
-    <div className="mb-2 border border-divider" data-open={open}>
+    <div className="mb-2 overflow-hidden rounded-md border border-divider" data-open={open}>
       <button
         onClick={() => toggleSection(id)}
         aria-expanded={open}
@@ -78,14 +78,14 @@ function Section({
       >
         <span
           className={cx(
-            "text-[10px] text-muted transition-transform",
+            "text-[11px] text-muted transition-transform",
             !open && "-rotate-90",
           )}
         >
           ▾
         </span>
         <span className="flex-1 text-[13px] font-medium">{title}</span>
-        <span className="num text-[11px] text-muted">{meta}</span>
+        <span className="num text-[12px] text-muted">{meta}</span>
       </button>
       {open ? (
         <div className="border-t border-divider p-2">{children}</div>
@@ -156,7 +156,7 @@ function PlantArea() {
         Katalogen har flyttat till menyn överst (LibraryBar), så att den står
         kvar medan man drar in maskin efter maskin. Här står bara en pil dit.
       */}
-      <p className="mb-2 flex gap-2 border border-dashed border-accent/60 bg-accent/5 px-2.5 py-2 text-[12px] leading-relaxed">
+      <p className="mb-2 flex gap-2 rounded-md border border-dashed border-accent/50 bg-info px-3 py-2 text-[13px] leading-relaxed">
         <span aria-hidden className="text-accent">↑</span>
         <span>{t("area.machines.inBar", { count: library.machines.length })}</span>
       </p>
@@ -177,20 +177,20 @@ function Block({
   children,
   help,
 }: {
-  title: string;
+  title?: string;
   children: ReactNode;
   help?: string;
 }) {
   return (
-    <section className="mb-4">
-      {help ? (
+    <section className="mb-6">
+      {!title ? null : help ? (
         <Tip block side="left" title={title} body={help}>
-          <h3 className="kicker mb-1.5 cursor-help underline decoration-dotted underline-offset-2">
+          <h3 className="mb-2 cursor-help text-sm font-medium text-ink underline decoration-[#b3bac2] decoration-dotted underline-offset-4">
             {title}
           </h3>
         </Tip>
       ) : (
-        <h3 className="kicker mb-1.5">{title}</h3>
+        <h3 className="mb-2 text-sm font-medium text-ink">{title}</h3>
       )}
       {children}
     </section>
@@ -210,21 +210,21 @@ function ToolButtons({ tools }: { tools: Tool[] }) {
           <button
             key={value}
             onClick={() => setTool(active ? "select" : value)}
-            className={`flex w-full items-start gap-2 border px-2 py-1.5 text-left transition-colors ${
+            className={`rounded flex w-full items-start gap-2 border px-2 py-1.5 text-left transition-colors ${
               active
-                ? "border-accent bg-accent text-white"
-                : "border-divider bg-white hover:border-accent"
+                ? "border-accent bg-wash text-ink shadow-[inset_0_0_0_1px_theme(colors.accent)]"
+                : "border-divider bg-white hover:border-[#c5ccd3] hover:bg-[#fafbfb]"
             }`}
           >
             <kbd
-              className={`num mt-0.5 border px-1 text-[10px] ${active ? "border-white/60" : "border-divider text-muted"}`}
+              className={`num mt-0.5 border px-1 text-[11px] ${active ? "border-accent/40 text-accent" : "border-divider text-muted"}`}
             >
               {help.shortcut}
             </kbd>
             <span className="min-w-0">
               <span className="block text-[13px]">{help.title}</span>
               <span
-                className={`block text-[11px] leading-snug ${active ? "text-white/85" : "text-muted"}`}
+                className={`block text-[12px] leading-snug ${active ? "text-subtle" : "text-muted"}`}
               >
                 {active ? help.hint : help.body}
               </span>
@@ -243,7 +243,7 @@ function DrawnList({ kinds, empty }: { kinds: DrawnKind[]; empty: string }) {
   const items = config.drawn.filter((d) => kinds.includes(d.kind));
   if (items.length === 0) return <Empty>{empty}</Empty>;
   return (
-    <div className="border border-divider">
+    <div className="overflow-hidden rounded-md border border-divider">
       {items.map((d) => (
         <div
           key={d.id}
@@ -268,7 +268,7 @@ function DrawnList({ kinds, empty }: { kinds: DrawnKind[]; empty: string }) {
             }}
           />
           <span className="min-w-0 flex-1 truncate">{d.name}</span>
-          <span className="num text-[11px] text-muted">
+          <span className="num text-[12px] text-muted">
             {meters(d.l)}×{meters(d.w)}
           </span>
           <button
@@ -294,7 +294,7 @@ function DimensionList() {
   const items = config.dimensions ?? [];
   if (items.length === 0) return <Empty>{t("dim.empty")}</Empty>;
   return (
-    <div className="border border-divider">
+    <div className="overflow-hidden rounded-md border border-divider">
       {items.map((d) => (
         <div
           key={d.id}
@@ -353,12 +353,12 @@ function HallArea() {
             </Field>
           ))}
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+        <p className="mt-2 text-[12px] leading-relaxed text-muted">
           {t("guide.hall.drag")}
         </p>
       </Block>
       <Block title={t("area.hall.heightTitle")}>
-        <p className="text-[11px] leading-relaxed text-muted">
+        <p className="text-[12px] leading-relaxed text-muted">
           {t("area.hall.heightHelp")}
         </p>
       </Block>
@@ -431,10 +431,10 @@ function ZonesArea() {
                 key={zone.id}
                 onClick={() => setZoneKind(zone.id)}
                 title={t(zone.hintKey)}
-                className={`flex items-center gap-1.5 border px-2 py-1.5 text-left text-xs transition-colors ${
+                className={`rounded flex items-center gap-1.5 border px-2 py-1.5 text-left text-xs transition-colors ${
                   on
-                    ? "border-accent bg-accent text-white"
-                    : "border-divider bg-white hover:border-accent"
+                    ? "border-accent bg-wash text-ink shadow-[inset_0_0_0_1px_theme(colors.accent)]"
+                    : "border-divider bg-white hover:border-[#c5ccd3] hover:bg-[#fafbfb]"
                 }`}
               >
                 <span
@@ -450,7 +450,7 @@ function ZonesArea() {
             );
           })}
         </div>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+        <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
           {t(active.hintKey)}
         </p>
         {/*
@@ -471,7 +471,7 @@ function ZonesArea() {
             + {t("sidebar.addZone", { zone: t(active.labelKey) })}
           </Button>
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+        <p className="mt-1 text-[12px] leading-relaxed text-muted">
           {t("area.zones.drawHelp")}
         </p>
       </Block>
@@ -512,10 +512,10 @@ function ObjectsArea() {
                   on ? setTool("select") : setObjectKind(o.id)
                 }
                 title={t(o.hintKey)}
-                className={`flex items-center gap-1.5 border px-2 py-1.5 text-left text-xs transition-colors ${
+                className={`rounded flex items-center gap-1.5 border px-2 py-1.5 text-left text-xs transition-colors ${
                   on
-                    ? "border-accent bg-accent text-white"
-                    : "border-divider bg-white hover:border-accent"
+                    ? "border-accent bg-wash text-ink shadow-[inset_0_0_0_1px_theme(colors.accent)]"
+                    : "border-divider bg-white hover:border-[#c5ccd3] hover:bg-[#fafbfb]"
                 }`}
               >
                 <span
@@ -531,10 +531,10 @@ function ObjectsArea() {
             );
           })}
         </div>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+        <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
           {t(active.hintKey)}
         </p>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+        <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
           {t("area.objects.how")}
         </p>
       </Block>
@@ -603,7 +603,7 @@ function UnderlayArea() {
 
   return (
     <>
-      <p className="mb-2 text-[11px] leading-relaxed text-muted">
+      <p className="mb-2 text-[12px] leading-relaxed text-muted">
         {t("area.underlay.why")}
       </p>
       <label className="mb-2 block">
@@ -617,13 +617,13 @@ function UnderlayArea() {
             if (file) void load(file);
             e.target.value = "";
           }}
-          className="w-full text-[11px] file:mr-2 file:border file:border-divider file:bg-white file:px-2 file:py-1 file:text-xs hover:file:border-accent"
+          className="w-full text-[12px] file:mr-2 file:border file:border-divider file:bg-white file:px-2 file:py-1 file:text-xs hover:file:border-accent"
         />
       </label>
       {busy ? (
-        <p className="text-[11px] text-muted">{t("area.underlay.loading")}</p>
+        <p className="text-[12px] text-muted">{t("area.underlay.loading")}</p>
       ) : null}
-      {error ? <p className="text-[11px] text-danger">{error}</p> : null}
+      {error ? <p className="text-[12px] text-danger">{error}</p> : null}
       {underlay ? (
         <>
           <p className="mb-2 truncate text-[12px]">{underlay.name}</p>
@@ -670,10 +670,10 @@ function UnderlayArea() {
               />
             </Field>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted">
+          <p className="mt-1 text-[12px] leading-relaxed text-muted">
             {t("area.underlay.scaleHelp")}
           </p>
-          <label className="mt-2 block text-[11px] text-muted">
+          <label className="mt-2 block text-[12px] text-muted">
             {t("area.underlay.opacity")}
             <input
               type="range"
@@ -684,7 +684,7 @@ function UnderlayArea() {
               onChange={(e) =>
                 setUnderlay({ opacity: Number(e.target.value) })
               }
-              className="mt-1 w-full accent-[#5980a6]"
+              className="mt-1 w-full accent-[#2f5f8a]"
             />
           </label>
           <div className="mt-2 flex gap-2">
@@ -700,7 +700,7 @@ function UnderlayArea() {
               {t("common.remove")}
             </Button>
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          <p className="mt-2 text-[12px] leading-relaxed text-muted">
             {t("area.underlay.private")}
           </p>
         </>
@@ -732,11 +732,11 @@ function LineArea() {
 
   return (
     <>
-      <Block title={t("area.line.list", { count: config.line.length })}>
+      <Block>
         {config.line.length === 0 ? (
           <Empty>{t("area.line.empty")}</Empty>
         ) : (
-          <div className="border border-divider">
+          <div className="overflow-hidden rounded-md border border-divider">
             {config.line.map((item, index) => {
               const placement = layout.placements.find(
                 (p) => p.instanceId === item.instanceId,
@@ -884,8 +884,56 @@ function ProductArea() {
       </Block>
       <Block title={t("sidebar.target")} help={t("area.product.targetHelp")}>
         {whole("targetPackagesPerHour", "pkt/h")}
+        <CapacityMeter />
       </Block>
     </>
+  );
+}
+
+/**
+ * Vad linjen klarar mot målet, som en enda stapel.
+ *
+ * Ett mål och ett utfall är en mätare, inte en rad varningar: stapeln säger
+ * hur långt det är kvar och raden under säger vilken maskin som håller emot.
+ */
+function CapacityMeter() {
+  const t = useT();
+  const { config, layout } = useConfigStore();
+  const target = config.product.targetPackagesPerHour;
+  const actual = layout.metrics.throughputPerHour;
+  if (config.line.length === 0 || !(target > 0)) return null;
+  const share = Math.max(0, Math.min(1, actual / target));
+  const meets = actual >= target;
+  return (
+    <div className="mt-3 rounded-md bg-[#f6f7f8] p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] text-subtle">{t("area.product.today")}</span>
+        <span>
+          <span className="num text-xl font-medium text-ink">{actual}</span>
+          <span className="num text-[13px] text-muted"> / {target}</span>
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={target}
+        aria-valuenow={actual}
+        aria-label={t("area.product.today")}
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e2e5e8]"
+      >
+        <div
+          className="h-full origin-left rounded-full transition-transform duration-[410ms]"
+          style={{ transform: `scaleX(${share})`, background: meets ? "#2f7a4b" : "#c98a00" }}
+        />
+      </div>
+      <p className="mt-2 text-[13px] text-subtle">
+        {meets
+          ? t("area.product.meets")
+          : layout.metrics.bottleneck
+            ? t("area.product.limitedBy", { name: layout.metrics.bottleneck.name, count: actual })
+            : null}
+      </p>
+    </div>
   );
 }
 
@@ -914,9 +962,9 @@ function QuoteArea() {
           onChange={(e) => update((d) => void (d.projectName = e.target.value))}
           placeholder={t("top.projectNamePlaceholder")}
           aria-label={t("top.projectName")}
-          className="w-full border border-divider px-2 py-1 text-[13px] outline-none focus:border-accent"
+          className="h-9 w-full rounded border border-[#d3d8de] px-2.5 text-sm outline-none focus:border-accent"
         />
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+        <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
           {t("area.quote.nameHelp")}
         </p>
       </Block>
@@ -955,7 +1003,7 @@ function QuoteArea() {
         </Button>
         <ShareButton />
       </div>
-      <p className="mt-3 text-[11px] leading-relaxed text-muted">
+      <p className="mt-3 text-[12px] leading-relaxed text-muted">
         {t("area.quote.disclaimer")}
       </p>
     </>
@@ -997,11 +1045,11 @@ function ShareButton() {
           : t("sidebar.shareCopied")}
       </Button>
       {state === "long" ? (
-        <p className="mt-1 text-[11px] leading-relaxed text-warn">
+        <p className="mt-1 text-[12px] leading-relaxed text-warn">
           {t("sidebar.shareLong")}
         </p>
       ) : (
-        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+        <p className="mt-1 text-[12px] leading-relaxed text-muted">
           Hela konfigurationen ligger i länken. Inget sparas på servern, och
           mottagaren behöver inget konto.
         </p>

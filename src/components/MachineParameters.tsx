@@ -25,7 +25,7 @@ export function MachineParameters({
 
   return (
     <div className="mt-4">
-      <div className="kicker mb-2">{t("inspector.settings")}</div>
+      <div className="mb-2 text-sm font-medium text-ink">{t("inspector.settings")}</div>
       <div className="space-y-3">
         {parameters.map((parameter) => {
           const raw = values?.[parameter.id];
@@ -37,7 +37,7 @@ export function MachineParameters({
               <label key={parameter.id} className="block">
                 <span className="mb-1 flex items-baseline justify-between gap-2">
                   <span className="text-[13px]">{parameter.label}</span>
-                  <span className="num text-[11px] text-muted">
+                  <span className="num text-[12px] text-muted">
                     {value}
                     {parameter.unit ? ` ${parameter.unit}` : ""}
                   </span>
@@ -52,7 +52,7 @@ export function MachineParameters({
                   className="w-full accent-accent"
                 />
                 {parameter.help ? (
-                  <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
+                  <span className="mt-0.5 block text-[12px] leading-relaxed text-muted">
                     {parameter.help}
                   </span>
                 ) : null}
@@ -68,7 +68,7 @@ export function MachineParameters({
                 <select
                   value={value}
                   onChange={(e) => setParameter(instanceId, parameter.id, e.target.value)}
-                  className="w-full border border-divider bg-white px-2 py-1 text-sm outline-none focus:border-accent"
+                  className="h-9 w-full rounded border border-[#d3d8de] bg-white px-2.5 text-sm outline-none focus:border-accent"
                 >
                   {(parameter.choices ?? []).map((choice) => (
                     <option key={choice.value} value={choice.value}>
@@ -77,7 +77,7 @@ export function MachineParameters({
                   ))}
                 </select>
                 {parameter.help ? (
-                  <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
+                  <span className="mt-0.5 block text-[12px] leading-relaxed text-muted">
                     {parameter.help}
                   </span>
                 ) : null}
@@ -97,7 +97,7 @@ export function MachineParameters({
               <span>
                 <span className="text-[13px]">{parameter.label}</span>
                 {parameter.help ? (
-                  <span className="block text-[11px] leading-relaxed text-muted">
+                  <span className="block text-[12px] leading-relaxed text-muted">
                     {parameter.help}
                   </span>
                 ) : null}

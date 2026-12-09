@@ -51,7 +51,7 @@ export function AreaPanel({
   const done = isAreaDone(area, config, layout, new Set(confirmedAreas));
 
   return (
-    <aside data-tour="panel" className="flex h-full w-[320px] flex-none flex-col border-l border-divider bg-white">
+    <aside data-tour="panel" className="flex h-full w-[336px] flex-none flex-col border-l border-divider bg-white">
       {selected ? (
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
           <Inspector
@@ -62,10 +62,10 @@ export function AreaPanel({
         </div>
       ) : (
         <>
-          <header className="border-b border-divider px-3 py-3">
+          <header className="px-5 pb-2 pt-5">
             <div className="flex items-center justify-between">
               {/* Var man är i de fyra stegen. Ett valfritt steg har inget nummer. */}
-              <span className="kicker">
+              <span className="num text-[12px] text-muted">
                 {OPTIONAL.has(area)
                   ? t("area.optionalStep")
                   : t("area.stepOf", {
@@ -75,37 +75,37 @@ export function AreaPanel({
               </span>
               <button
                 onClick={toggleInspector}
-                className="kicker hover:text-ink"
+                className="rounded px-1.5 text-[12px] text-muted hover:bg-paper hover:text-ink"
                 title={t("area.collapse")}
               >
                 {t("inspector.collapse")}
               </button>
             </div>
-            <h2 className="mt-0.5 text-lg leading-tight">
+            <h2 className="mt-1 text-xl font-semibold leading-tight">
               {t(`area.${area}.title`)}
             </h2>
             {/*
              * Instruktionen för steget, i en markerad ruta med ikon. Som grå
              * brödtext smälte den in och testarna läste aldrig den.
              */}
-            <p className="mt-2 flex gap-2 border-l-4 border-accent bg-accent/10 px-2.5 py-2 text-[12px] leading-relaxed text-ink">
-              <SeverityIcon severity="info" size={15} className="mt-0.5" />
+            <p className="mt-3 flex gap-2.5 rounded-md bg-info p-3 text-[13px] leading-relaxed text-[#1f3a55]">
+              <SeverityIcon severity="info" size={16} className="mt-0.5" />
               <span>{t(`area.${area}.why`)}</span>
             </p>
           </header>
 
-          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 py-3">
             <AreaBody area={area} />
           </div>
 
-          <footer className="flex items-center gap-2 border-t border-divider p-3">
+          <footer className="flex items-center gap-2 border-t border-divider px-5 py-3">
             {previous ? (
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => setArea(previous)}
               >
-                ‹ {t("area.previous")}
+                {t("area.previous")}
               </Button>
             ) : null}
             {next ? (
@@ -119,7 +119,7 @@ export function AreaPanel({
                   setArea(next);
                 }}
               >
-                {t("area.next", { title: t(`area.${next}.title`) })} ›
+                {t("area.next", { title: t(`area.${next}.title`) })}
               </Button>
             ) : null}
           </footer>

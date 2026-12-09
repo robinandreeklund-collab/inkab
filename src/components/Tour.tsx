@@ -162,7 +162,7 @@ export function Tour() {
             width={rect.width + pad * 2}
             height={rect.height + pad * 2}
             fill="none"
-            stroke="#5980a6"
+            stroke="#2f5f8a"
             strokeWidth="3"
           />
         ) : null}

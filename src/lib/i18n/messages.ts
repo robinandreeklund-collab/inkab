@@ -26,7 +26,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "top.undo": "Ångra (Ctrl+Z)",
     "top.redo": "Gör om (Ctrl+Shift+Z)",
     "top.view": "Vy",
-    "top.view.plan": "2D",
+    "top.view.plan": "Plan",
     "top.view.model": "Modell",
     "top.language": "Språk",
     "top.history": "Historik",
@@ -107,7 +107,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "status.noIssues": "Inga anmärkningar",
     "status.errors": "{count} fel",
     "status.warnings": "{count} varningar",
-    "status.errorsAndWarnings": "{errors} fel · {warnings} varn.",
+    "status.errorsAndWarnings": "{errors} fel, {warnings} varn.",
 
     "sidebar.hall": "Hall och zoner",
     "sidebar.length": "Längd",
@@ -311,7 +311,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "top.projectNameHint": "Projektnamnet står överst på offerten",
     "nav.status.doors": "{count} portar",
     "nav.status.noMachines": "Inga maskiner än",
-    "model.note": "Modellvy · mått i meter",
+    "model.note": "Modellvy, mått i meter",
     "model.scaleUnit": "m",
     "model.clearHeight": "fri höjd {h} m",
     "area.hall.why":
@@ -372,11 +372,11 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.quote.noErrors": "Inga fel",
     "area.quote.disclaimer":
       "Prisindikation, ej bindande offert. Verklig anläggning kräver platsbesök och konstruktionsgranskning.",
-    "nav.status.walls": "{doors} portar · {walls} väggar",
+    "nav.status.walls": "{doors} portar, {walls} väggar",
     "nav.status.zones": "{count} zoner",
     "nav.status.machines": "{count} maskiner",
     "nav.status.lineOk": "Inga anmärkningar",
-    "nav.status.lineIssues": "{errors} fel · {warnings} varningar",
+    "nav.status.lineIssues": "{errors} fel, {warnings} varningar",
     "nav.status.quote": "Pris, ritning, delning",
     "onboarding.loadingCatalogue":
       "Hämtar maskinkatalogen — mallen öppnas så fort den är här.",
@@ -396,10 +396,10 @@ export const MESSAGES: Record<Locale, Messages> = {
     "dim.noticeTitle": "Uppmätt",
     "dim.saveMeasure": "Spara mått",
     "dim.discard": "Ta bort",
-    "dim.noticeKeys": "Enter sparar · Esc tar bort",
+    "dim.noticeKeys": "Enter sparar, Esc tar bort",
     "dim.full":
       "Ritningen rymmer högst {max} mått. Ta bort ett för att spara ett nytt.",
-    "quote.kicker": "Offertunderlag · utkast",
+    "quote.kicker": "Offertunderlag, utkast",
     "quote.reference": "Underlag",
     "quote.date": "Datum",
     "quote.validUntil": "Prisindikation t.o.m.",
@@ -432,7 +432,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "quote.issuesReview":
       "Underlaget går att ta fram ändå, men punkterna bör gås igenom med konstruktör:",
     "quote.plan": "Planritning",
-    "quote.planNote": "Skala enligt skalstock · {reference}",
+    "quote.planNote": "Skala enligt skalstock, {reference}",
     "quote.planOf": "Planritning över {name}",
     "quote.machineList": "Maskinlista",
     "quote.col.pos": "Pos",
@@ -540,7 +540,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draw.door": "Port {letter}",
     "draw.wall": "Vägg {n}",
 
-    "diag.title": "Diagnostik · {count} poster",
+    "diag.title": "Diagnostik, {count} poster",
     "diag.show": "Visa i vyn",
     "diag.close": "Stäng",
     "rule.addFix": "Lägg till {machine}",
@@ -874,7 +874,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draftJob.chooseLabel": "Välj ritning eller bild",
     "draftJob.addMore": "Lägg till fler",
     "draftJob.chooseFiles": "Välj filer",
-    "draftJob.fileHint": "png, jpg eller pdf · max {max} filer",
+    "draftJob.fileHint": "png, jpg eller pdf, max {max} filer",
     "draftJob.noteLabel": "Vad ska anläggningen göra? (frivilligt)",
     "draftJob.notePlaceholder":
       "T.ex. 18 paket i timmen, truckströläggning, hallen är 48 m lång.",
@@ -892,7 +892,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draftJob.tool.estimate_price": "räknade pris",
     "draftJob.tool.propose_variant": "sparade förslag",
     "draftJob.building": "Assistenten bygger ditt förslag",
-    "draftJob.progress": "{step} sedan {since} · totalt {total}",
+    "draftJob.progress": "{step} sedan {since}, totalt {total}",
     "draftJob.timeHint":
       "Modellen tänker mellan stegen — det är oftast där tiden går. Admin ser hela tidsuppdelningen under Assistent.",
     "draftJob.failed": "Förslaget blev inte klart",
@@ -1015,7 +1015,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tour.title": "Guidad introduktion",
     "tour.button": "Guide",
     "tour.restart": "Starta den guidade introduktionen igen",
-    "tour.progress": "Guide · {n} av {total}",
+    "tour.progress": "Guide, {n} av {total}",
     "tour.skip": "Hoppa över guiden",
     "tour.back": "Tillbaka",
     "tour.next": "Nästa",
@@ -1073,6 +1073,53 @@ export const MESSAGES: Record<Locale, Messages> = {
     "rule.short.R-405": "Står i objekt",
     "rule.short.R-501": "Maskin saknas",
     "rule.short.R-602": "Fel håll",
+    "area.product.limitedBy": "Begränsas av {name}, {count} pkt/h.",
+    "area.product.meets": "Linjen klarar målet.",
+    "area.product.today": "Linjen klarar i dag",
+    "library.add": "Lägg till",
+    "library.searchShort": "Sök",
+    "model.loadingFigure": "Bygger 3D-modellen",
+    "nav.done": "Klart",
+    "top.home": "Startsida",
+    "start.title": "Planera paketlinjen i er egen hall",
+    "start.lead":
+      "Rita lokalen, ange paketet och placera maskinerna. Du får ritning, 3D-modell och ett offertunderlag som vi räknar på.",
+    "start.new": "Starta nytt projekt",
+    "start.fromTemplate": "Utgå från en standardlayout",
+    "start.noAccount":
+      "Inget konto behövs för att rita. Logga in när du vill spara eller skicka.",
+    "start.anim.label":
+      "En paketlinje byggs upp i en hall: maskinerna placeras en i taget och paketen börjar gå",
+    "start.anim.caption": "Truckströläggning, enkel: från tom hall till flöde",
+    "start.anim.replay": "Spela igen",
+    "start.steps.title": "Fyra steg från tom hall till offertunderlag",
+    "start.step1.title": "Lokalen",
+    "start.step1.body":
+      "Väggar, portar, pelare och zoner. Ladda upp en planritning som underlag, även med vinklade väggar.",
+    "start.step2.title": "Paket och kapacitet",
+    "start.step2.body":
+      "Paketets mått och vikt, virkesbredd och hur många paket i timmen linjen ska klara.",
+    "start.step3.title": "Anläggningen",
+    "start.step3.body":
+      "Placera maskiner ur biblioteket. Regelverket kontrollerar krockar, truckgångar och kapacitet medan du ritar.",
+    "start.step4.title": "Offertunderlag",
+    "start.step4.body":
+      "Pris per maskin, ritning och 3D-vy. Dela med kollegor eller skicka till INKAB.",
+    "start.slow.label": "Paket som åker på ett transportband genom en grind",
+    "start.slow.caption":
+      "Linjen går aldrig fortare än sin långsammaste maskin. Håll pekaren över bandet.",
+    "start.continue.title": "Fortsätt där du slutade",
+    "start.continue.untitled": "Namnlöst projekt",
+    "start.continue.meta": "Hall {hall}, {count} maskiner",
+    "start.continue.empty": "Inget påbörjat projekt i den här webbläsaren än.",
+    "start.continue.saved":
+      "Ritningen sparas automatiskt i webbläsaren. Logga in för att spara den i ditt konto.",
+    "start.library.title": "Maskinbiblioteket",
+    "start.library.lead":
+      "{count} maskiner i {categories} kategorier, alla med mått, kapacitet och regler för placering.",
+    "start.library.categories": "Kategorier",
+    "start.footer": "INKAB, maskiner för paket- och virkeshantering",
+    "start.footer.call": "Frågor om en layout? Ring",
   },
 
   en: {
@@ -1082,7 +1129,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "top.undo": "Undo (Ctrl+Z)",
     "top.redo": "Redo (Ctrl+Shift+Z)",
     "top.view": "View",
-    "top.view.plan": "2D",
+    "top.view.plan": "Plan",
     "top.view.model": "Model",
     "top.language": "Language",
     "top.history": "History",
@@ -1159,7 +1206,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "status.noIssues": "No findings",
     "status.errors": "{count} errors",
     "status.warnings": "{count} warnings",
-    "status.errorsAndWarnings": "{errors} errors · {warnings} warn.",
+    "status.errorsAndWarnings": "{errors} errors, {warnings} warn.",
 
     "sidebar.hall": "Hall and zones",
     "sidebar.length": "Length",
@@ -1366,7 +1413,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "top.projectNameHint": "The project name heads the quote",
     "nav.status.doors": "{count} doors",
     "nav.status.noMachines": "No machines yet",
-    "model.note": "Model view · dimensions in metres",
+    "model.note": "Model view, dimensions in metres",
     "model.scaleUnit": "m",
     "model.clearHeight": "clear height {h} m",
     "area.hall.why":
@@ -1427,11 +1474,11 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.quote.noErrors": "No errors",
     "area.quote.disclaimer":
       "Price indication, not a binding quote. A real plant requires a site visit and design review.",
-    "nav.status.walls": "{doors} doors · {walls} walls",
+    "nav.status.walls": "{doors} doors, {walls} walls",
     "nav.status.zones": "{count} zones",
     "nav.status.machines": "{count} machines",
     "nav.status.lineOk": "No issues",
-    "nav.status.lineIssues": "{errors} errors · {warnings} warnings",
+    "nav.status.lineIssues": "{errors} errors, {warnings} warnings",
     "nav.status.quote": "Price, drawing, sharing",
     "onboarding.loadingCatalogue":
       "Loading the machine catalogue — the template opens as soon as it arrives.",
@@ -1452,10 +1499,10 @@ export const MESSAGES: Record<Locale, Messages> = {
     "dim.noticeTitle": "Measured",
     "dim.saveMeasure": "Save dimension",
     "dim.discard": "Remove",
-    "dim.noticeKeys": "Enter saves · Esc removes",
+    "dim.noticeKeys": "Enter saves, Esc removes",
     "dim.full":
       "The drawing holds at most {max} dimensions. Remove one to save a new one.",
-    "quote.kicker": "Quotation basis · draft",
+    "quote.kicker": "Quotation basis, draft",
     "quote.reference": "Reference",
     "quote.date": "Date",
     "quote.validUntil": "Price indication valid until",
@@ -1489,7 +1536,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "quote.issuesReview":
       "The document can still be produced, but the points should be reviewed with an engineer:",
     "quote.plan": "Plan drawing",
-    "quote.planNote": "Scale per scale bar · {reference}",
+    "quote.planNote": "Scale per scale bar, {reference}",
     "quote.planOf": "Plan drawing of {name}",
     "quote.machineList": "Machine list",
     "quote.col.pos": "Pos",
@@ -1597,7 +1644,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draw.door": "Door {letter}",
     "draw.wall": "Wall {n}",
 
-    "diag.title": "Diagnostics · {count} items",
+    "diag.title": "Diagnostics, {count} items",
     "diag.show": "Show in view",
     "diag.close": "Close",
     "rule.addFix": "Add {machine}",
@@ -1933,7 +1980,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draftJob.chooseLabel": "Choose drawing or image",
     "draftJob.addMore": "Add more",
     "draftJob.chooseFiles": "Choose files",
-    "draftJob.fileHint": "png, jpg or pdf · max {max} files",
+    "draftJob.fileHint": "png, jpg or pdf, max {max} files",
     "draftJob.noteLabel": "What should the plant do? (optional)",
     "draftJob.notePlaceholder":
       "E.g. 18 packages per hour, forklift stick laying, the building is 48 m long.",
@@ -1951,7 +1998,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draftJob.tool.estimate_price": "estimated the price",
     "draftJob.tool.propose_variant": "saved a proposal",
     "draftJob.building": "The assistant is building your proposal",
-    "draftJob.progress": "{step} for {since} · total {total}",
+    "draftJob.progress": "{step} for {since}, total {total}",
     "draftJob.timeHint":
       "The model thinks between steps — that is usually where the time goes. Admins can see the full time breakdown under Assistant.",
     "draftJob.failed": "The proposal was not completed",
@@ -2074,7 +2121,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tour.title": "Guided introduction",
     "tour.button": "Guide",
     "tour.restart": "Start the guided introduction again",
-    "tour.progress": "Guide · {n} of {total}",
+    "tour.progress": "Guide, {n} of {total}",
     "tour.skip": "Skip the guide",
     "tour.back": "Back",
     "tour.next": "Next",
@@ -2132,6 +2179,54 @@ export const MESSAGES: Record<Locale, Messages> = {
     "rule.short.R-405": "Inside an object",
     "rule.short.R-501": "Machine missing",
     "rule.short.R-602": "Wrong way round",
+    "area.product.limitedBy": "Limited by {name}, {count} pkg/h.",
+    "area.product.meets": "The line meets the target.",
+    "area.product.today": "The line handles today",
+    "library.add": "Add",
+    "library.searchShort": "Search",
+    "model.loadingFigure": "Building the 3D model",
+    "nav.done": "Done",
+    "top.home": "Home",
+    "start.title": "Plan the package line in your own hall",
+    "start.lead":
+      "Draw the building, describe the package and place the machines. You get a drawing, a 3D model and a quote basis that we price.",
+    "start.new": "Start a new project",
+    "start.fromTemplate": "Start from a standard layout",
+    "start.noAccount":
+      "No account needed to draw. Sign in when you want to save or send.",
+    "start.anim.label":
+      "A package line is built in a hall: the machines are placed one at a time and the packages start moving",
+    "start.anim.caption":
+      "Forklift sticker stacking, single: from empty hall to flow",
+    "start.anim.replay": "Play again",
+    "start.steps.title": "Four steps from empty hall to quote basis",
+    "start.step1.title": "The building",
+    "start.step1.body":
+      "Walls, doors, columns and zones. Upload a floor plan as a reference, angled walls included.",
+    "start.step2.title": "Package and capacity",
+    "start.step2.body":
+      "Package dimensions and weight, timber width and how many packages per hour the line must handle.",
+    "start.step3.title": "The plant",
+    "start.step3.body":
+      "Place machines from the library. The rules check collisions, forklift aisles and capacity while you draw.",
+    "start.step4.title": "Quote basis",
+    "start.step4.body":
+      "Price per machine, drawing and 3D view. Share with colleagues or send to INKAB.",
+    "start.slow.label": "Packages riding a conveyor through a gate",
+    "start.slow.caption":
+      "The line never runs faster than its slowest machine. Hover over the conveyor.",
+    "start.continue.title": "Continue where you left off",
+    "start.continue.untitled": "Untitled project",
+    "start.continue.meta": "Hall {hall}, {count} machines",
+    "start.continue.empty": "No project started in this browser yet.",
+    "start.continue.saved":
+      "The drawing is saved automatically in the browser. Sign in to keep it in your account.",
+    "start.library.title": "The machine library",
+    "start.library.lead":
+      "{count} machines in {categories} categories, all with dimensions, capacity and placement rules.",
+    "start.library.categories": "Categories",
+    "start.footer": "INKAB, machines for package and timber handling",
+    "start.footer.call": "Questions about a layout? Call",
   },
 
   de: {
@@ -2141,7 +2236,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "top.undo": "Rückgängig (Strg+Z)",
     "top.redo": "Wiederholen (Strg+Umschalt+Z)",
     "top.view": "Ansicht",
-    "top.view.plan": "2D",
+    "top.view.plan": "Grundriss",
     "top.view.model": "Modell",
     "top.language": "Sprache",
     "top.history": "Verlauf",
@@ -2219,7 +2314,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "status.noIssues": "Keine Beanstandungen",
     "status.errors": "{count} Fehler",
     "status.warnings": "{count} Warnungen",
-    "status.errorsAndWarnings": "{errors} Fehler · {warnings} Warn.",
+    "status.errorsAndWarnings": "{errors} Fehler, {warnings} Warn.",
 
     "sidebar.hall": "Halle und Zonen",
     "sidebar.length": "Länge",
@@ -2428,7 +2523,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "top.projectNameHint": "Der Projektname steht oben im Angebot",
     "nav.status.doors": "{count} Tore",
     "nav.status.noMachines": "Noch keine Maschinen",
-    "model.note": "Modellansicht · Maße in Metern",
+    "model.note": "Modellansicht, Maße in Metern",
     "model.scaleUnit": "m",
     "model.clearHeight": "lichte Höhe {h} m",
     "area.hall.why":
@@ -2490,11 +2585,11 @@ export const MESSAGES: Record<Locale, Messages> = {
     "area.quote.noErrors": "Keine Fehler",
     "area.quote.disclaimer":
       "Preisindikation, kein verbindliches Angebot. Eine reale Anlage erfordert Besichtigung und Konstruktionsprüfung.",
-    "nav.status.walls": "{doors} Tore · {walls} Wände",
+    "nav.status.walls": "{doors} Tore, {walls} Wände",
     "nav.status.zones": "{count} Zonen",
     "nav.status.machines": "{count} Maschinen",
     "nav.status.lineOk": "Keine Hinweise",
-    "nav.status.lineIssues": "{errors} Fehler · {warnings} Warnungen",
+    "nav.status.lineIssues": "{errors} Fehler, {warnings} Warnungen",
     "nav.status.quote": "Preis, Zeichnung, Teilen",
     "onboarding.loadingCatalogue":
       "Maschinenkatalog wird geladen — die Vorlage öffnet sich, sobald er da ist.",
@@ -2515,10 +2610,10 @@ export const MESSAGES: Record<Locale, Messages> = {
     "dim.noticeTitle": "Gemessen",
     "dim.saveMeasure": "Maß speichern",
     "dim.discard": "Entfernen",
-    "dim.noticeKeys": "Enter speichert · Esc entfernt",
+    "dim.noticeKeys": "Enter speichert, Esc entfernt",
     "dim.full":
       "Die Zeichnung fasst höchstens {max} Maße. Entfernen Sie eines, um ein neues zu speichern.",
-    "quote.kicker": "Angebotsunterlage · Entwurf",
+    "quote.kicker": "Angebotsunterlage, Entwurf",
     "quote.reference": "Unterlage",
     "quote.date": "Datum",
     "quote.validUntil": "Preisindikation gültig bis",
@@ -2551,7 +2646,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "quote.issuesReview":
       "Die Unterlage kann trotzdem erstellt werden, aber die Punkte sollten mit einem Konstrukteur durchgegangen werden:",
     "quote.plan": "Grundriss",
-    "quote.planNote": "Maßstab laut Maßstabsleiste · {reference}",
+    "quote.planNote": "Maßstab laut Maßstabsleiste, {reference}",
     "quote.planOf": "Grundriss von {name}",
     "quote.machineList": "Maschinenliste",
     "quote.col.pos": "Pos",
@@ -2661,7 +2756,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draw.door": "Tor {letter}",
     "draw.wall": "Wand {n}",
 
-    "diag.title": "Diagnose · {count} Einträge",
+    "diag.title": "Diagnose, {count} Einträge",
     "diag.show": "In der Ansicht zeigen",
     "diag.close": "Schließen",
     "rule.addFix": "{machine} hinzufügen",
@@ -3004,7 +3099,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draftJob.chooseLabel": "Zeichnung oder Bild wählen",
     "draftJob.addMore": "Weitere hinzufügen",
     "draftJob.chooseFiles": "Dateien wählen",
-    "draftJob.fileHint": "png, jpg oder pdf · max. {max} Dateien",
+    "draftJob.fileHint": "png, jpg oder pdf, max. {max} Dateien",
     "draftJob.noteLabel": "Was soll die Anlage leisten? (optional)",
     "draftJob.notePlaceholder":
       "Z. B. 18 Pakete pro Stunde, Stapelleistenlegen per Stapler, die Halle ist 48 m lang.",
@@ -3022,7 +3117,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "draftJob.tool.estimate_price": "Preis berechnet",
     "draftJob.tool.propose_variant": "Vorschlag gespeichert",
     "draftJob.building": "Der Assistent erstellt deinen Vorschlag",
-    "draftJob.progress": "{step} seit {since} · insgesamt {total}",
+    "draftJob.progress": "{step} seit {since}, insgesamt {total}",
     "draftJob.timeHint":
       "Das Modell denkt zwischen den Schritten nach — dort vergeht meist die Zeit. Admins sehen die vollständige Zeitaufteilung unter Assistent.",
     "draftJob.failed": "Der Vorschlag wurde nicht fertig",
@@ -3147,7 +3242,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tour.title": "Geführte Einführung",
     "tour.button": "Anleitung",
     "tour.restart": "Die geführte Einführung erneut starten",
-    "tour.progress": "Anleitung · {n} von {total}",
+    "tour.progress": "Anleitung, {n} von {total}",
     "tour.skip": "Anleitung überspringen",
     "tour.back": "Zurück",
     "tour.next": "Weiter",
@@ -3206,5 +3301,55 @@ export const MESSAGES: Record<Locale, Messages> = {
     "rule.short.R-405": "Steht in Objekt",
     "rule.short.R-501": "Maschine fehlt",
     "rule.short.R-602": "Falsch herum",
+    "area.product.limitedBy": "Begrenzt durch {name}, {count} Pkt/h.",
+    "area.product.meets": "Die Linie erreicht das Ziel.",
+    "area.product.today": "Die Linie schafft heute",
+    "library.add": "Hinzufügen",
+    "library.searchShort": "Suchen",
+    "model.loadingFigure": "3D-Modell wird aufgebaut",
+    "nav.done": "Erledigt",
+    "top.home": "Startseite",
+    "start.title": "Planen Sie die Paketlinie in Ihrer eigenen Halle",
+    "start.lead":
+      "Zeichnen Sie die Halle, beschreiben Sie das Paket und platzieren Sie die Maschinen. Sie erhalten Zeichnung, 3D-Modell und eine Angebotsgrundlage, die wir kalkulieren.",
+    "start.new": "Neues Projekt starten",
+    "start.fromTemplate": "Mit einem Standardlayout beginnen",
+    "start.noAccount":
+      "Zum Zeichnen ist kein Konto nötig. Melden Sie sich an, um zu speichern oder zu senden.",
+    "start.anim.label":
+      "Eine Paketlinie entsteht in einer Halle: Die Maschinen werden nacheinander platziert und die Pakete beginnen zu laufen",
+    "start.anim.caption":
+      "Stapelleistenleger, einfach: von der leeren Halle zum Fluss",
+    "start.anim.replay": "Erneut abspielen",
+    "start.steps.title":
+      "Vier Schritte von der leeren Halle zur Angebotsgrundlage",
+    "start.step1.title": "Die Halle",
+    "start.step1.body":
+      "Wände, Tore, Stützen und Zonen. Laden Sie einen Grundriss als Vorlage hoch, auch mit schrägen Wänden.",
+    "start.step2.title": "Paket und Kapazität",
+    "start.step2.body":
+      "Maße und Gewicht des Pakets, Holzbreite und wie viele Pakete pro Stunde die Linie schaffen soll.",
+    "start.step3.title": "Die Anlage",
+    "start.step3.body":
+      "Platzieren Sie Maschinen aus der Bibliothek. Das Regelwerk prüft Kollisionen, Staplergassen und Kapazität, während Sie zeichnen.",
+    "start.step4.title": "Angebotsgrundlage",
+    "start.step4.body":
+      "Preis pro Maschine, Zeichnung und 3D-Ansicht. Mit Kollegen teilen oder an INKAB senden.",
+    "start.slow.label": "Pakete auf einem Förderband, die durch ein Tor fahren",
+    "start.slow.caption":
+      "Die Linie läuft nie schneller als ihre langsamste Maschine. Zeigen Sie auf das Band.",
+    "start.continue.title": "Dort weitermachen, wo Sie aufgehört haben",
+    "start.continue.untitled": "Unbenanntes Projekt",
+    "start.continue.meta": "Halle {hall}, {count} Maschinen",
+    "start.continue.empty":
+      "In diesem Browser wurde noch kein Projekt begonnen.",
+    "start.continue.saved":
+      "Die Zeichnung wird automatisch im Browser gespeichert. Melden Sie sich an, um sie in Ihrem Konto zu sichern.",
+    "start.library.title": "Die Maschinenbibliothek",
+    "start.library.lead":
+      "{count} Maschinen in {categories} Kategorien, alle mit Maßen, Kapazität und Platzierungsregeln.",
+    "start.library.categories": "Kategorien",
+    "start.footer": "INKAB, Maschinen für Paket- und Holzhandling",
+    "start.footer.call": "Fragen zu einem Layout? Rufen Sie an",
   },
 };

@@ -70,10 +70,10 @@ function RailButton({
       onClick={onClick}
       aria-pressed={active}
       className={cx(
-        "flex h-8 w-[132px] items-center gap-2 border px-2 text-left text-xs shadow-sm transition-colors",
+        "flex h-8 w-[128px] items-center gap-2 rounded px-2 text-left text-[13px]",
         active
-          ? "border-accent bg-accent text-white"
-          : "border-divider bg-white text-ink hover:border-accent",
+          ? "bg-wash font-medium text-accentdeep"
+          : "text-ink hover:bg-paper",
       )}
     >
       <svg
@@ -83,7 +83,7 @@ function RailButton({
         fill="none"
         stroke="currentColor"
         strokeWidth="1.5"
-        className="flex-none"
+        className={cx("flex-none", active ? "text-accent" : "text-subtle")}
         aria-hidden
       >
         <path d={icon} />
@@ -92,8 +92,8 @@ function RailButton({
       {shortcut ? (
         <kbd
           className={cx(
-            "num flex-none border px-1 text-[10px]",
-            active ? "border-white/60 text-white" : "border-divider text-muted",
+            "num flex-none text-[11px]",
+            active ? "text-accent" : "text-muted",
           )}
         >
           {shortcut}
@@ -122,23 +122,23 @@ function KindPicker<K extends string>({
   t: (key: string) => string;
 }) {
   return (
-    <div className="flex w-[132px] flex-col gap-0.5 border border-divider bg-white/95 p-1 backdrop-blur">
+    <div className="anim-fade ml-2 flex w-[120px] flex-col gap-0.5 border-l border-divider py-0.5 pl-1.5">
       {items.map((item) => (
         <button
           key={item.id}
           onClick={() => onPick(item.id)}
           title={t(item.hintKey)}
           className={cx(
-            "flex items-center gap-1.5 px-1.5 py-1 text-left text-[11px] transition-colors",
-            active === item.id ? "bg-accent text-white" : "hover:bg-paper",
+            "flex h-7 items-center gap-1.5 rounded px-1.5 text-left text-[12px]",
+            active === item.id ? "bg-wash font-medium text-accentdeep" : "text-subtle hover:bg-paper hover:text-ink",
           )}
         >
           <span
             aria-hidden
             className="h-2.5 w-2.5 flex-none border"
             style={{
-              borderColor: active === item.id ? "#ffffff" : item.stroke,
-              background: active === item.id ? "#ffffff" : `${item.tint}26`,
+              borderColor: item.stroke,
+              background: `${item.tint}26`,
             }}
           />
           <span className="min-w-0 truncate">{t(item.labelKey)}</span>
@@ -151,11 +151,10 @@ function KindPicker<K extends string>({
 export function ToolRail({
   side = "right",
   tools = PLAN_TOOLS,
-  /** Lagerknapparna gäller planvyns ritning och hör bara dit. */
-  layers = true,
 }: {
   side?: "left" | "right";
   tools?: Tool[];
+  /** Lagren står nu i raden ovanför ritningen; parametern finns kvar för gamla anrop. */
   layers?: boolean;
 }) {
   const {
@@ -165,10 +164,6 @@ export function ToolRail({
     setZoneKind,
     objectKind,
     setObjectKind,
-    showZones,
-    toggleZones,
-    showFlow,
-    toggleFlow,
   } = useConfigStore();
   const t = useT();
   const tipSide = side === "left" ? "right" : "left";
@@ -177,15 +172,16 @@ export function ToolRail({
     <div
       data-tour="tools"
       className={cx(
-        "absolute top-3 z-10 flex flex-col gap-1",
-        side === "left" ? "left-3 items-start" : "right-3 items-end",
+        "absolute top-3 z-10 flex flex-col gap-0.5 rounded-md border border-divider bg-white p-1 shadow-[0_1px_3px_rgba(23,32,42,0.08)]",
+        side === "left" ? "left-3" : "right-3",
       )}
+      role="toolbar"
+      aria-label={t("rail.tools")}
     >
-      <div className="kicker px-0.5 text-[10px]">{t("rail.tools")}</div>
       {tools.map((value) => {
         const help = toolHelp(t, value);
         return (
-          <div key={value} className="flex flex-col gap-1">
+          <div key={value} className="flex flex-col gap-0.5">
             <Tip side={tipSide} title={help.title} body={help.body}>
               <RailButton
                 icon={ICON[value]}
@@ -221,35 +217,6 @@ export function ToolRail({
         );
       })}
 
-      {layers ? (
-        <>
-          <div className="kicker mt-2 px-0.5 text-[10px]">
-            {t("rail.layers")}
-          </div>
-          <Tip
-            side={tipSide}
-            title={t("cad.zones")}
-            body={t("tip.zones.body")}
-          >
-            <RailButton
-              icon="M3 3h18v18H3z"
-              label={t("rail.zones")}
-              shortcut="G"
-              active={showZones}
-              onClick={toggleZones}
-            />
-          </Tip>
-          <Tip side={tipSide} title={t("cad.flow")} body={t("tip.flow.body")}>
-            <RailButton
-              icon="M3 12h15M13 6l6 6-6 6"
-              label={t("rail.flow")}
-              shortcut="P"
-              active={showFlow}
-              onClick={toggleFlow}
-            />
-          </Tip>
-        </>
-      ) : null}
     </div>
   );
 }

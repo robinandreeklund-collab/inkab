@@ -80,47 +80,39 @@ export function DiagnosticsPanel() {
     head: string,
   ) =>
     items.length === 0 ? null : (
-      <section className="space-y-2">
+      <section>
         <h3
           className={cx(
-            "flex items-center gap-1.5 text-[12px] font-medium",
+            "mb-1 flex items-center gap-1.5 text-[13px]",
             severity === "error"
-              ? "text-danger"
+              ? "text-[#a50d26]"
               : severity === "warning"
-                ? "text-warn"
+                ? "text-[#8a4b08]"
                 : "text-muted",
           )}
         >
-          <SeverityIcon severity={severity} />
           {head}
         </h3>
         {items.map((diagnostic, index) => (
           <div
             key={`${diagnostic.code}-${index}`}
-            className={cx(
-              "border border-l-4 p-2",
-              severity === "error"
-                ? "border-danger/30 border-l-danger bg-dangerbg"
-                : severity === "warning"
-                  ? "border-warnfill/40 border-l-warnfill bg-warnbg"
-                  : "border-divider border-l-accent",
-            )}
+            className="border-t border-divider py-3 first-of-type:border-t-0"
           >
             <div className="mb-1 flex items-start gap-2">
-              <SeverityIcon severity={severity} className="mt-0.5" />
+              <SeverityIcon severity={severity} size={16} className="mt-px" />
               {/* Koden visas inte: kunden läste den som ett maskinnummer.
                   Den finns i tooltipen, för den som ringer support. */}
               <span
-                className="flex-1 text-[13px] leading-snug"
+                className="flex-1 text-sm font-medium leading-snug"
                 title={t("diag.codeHint", { code: diagnostic.code })}
               >
                 {diagnostic.title}
               </span>
             </div>
-            <p className="mb-2 pl-[22px] text-xs leading-relaxed text-ink/75">
+            <p className="mb-2 pl-6 text-[13px] leading-relaxed text-subtle">
               {diagnostic.detail}
             </p>
-            <div className="flex flex-wrap gap-2 pl-[22px]">
+            <div className="flex flex-wrap gap-2 pl-6">
               {diagnostic.fix ? (
                 <Button size="sm" onClick={() => applyPatch(diagnostic.fix!)}>
                   {diagnostic.fix.label}
@@ -147,7 +139,7 @@ export function DiagnosticsPanel() {
       aria-label={t("diag.title", { count: list.length })}
       style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
       className={cx(
-        "blueprint absolute top-3 z-20 flex max-h-[70%] w-[min(400px,calc(100%-11rem))] flex-col bg-white shadow-lg",
+        "anim-enter absolute top-3 z-20 flex max-h-[70%] w-[min(380px,calc(100%-11rem))] flex-col rounded-lg border border-divider bg-white shadow-[0_8px_24px_rgba(23,32,42,0.12)]",
         view === "model" ? "right-[156px]" : "right-[160px]",
       )}
     >
@@ -157,19 +149,21 @@ export function DiagnosticsPanel() {
         onPointerUp={onPointerUp}
         onDoubleClick={() => setCollapsed((c) => !c)}
         title={t("diag.dragHint")}
-        className="flex cursor-move select-none items-center gap-2 border-b border-divider px-3 py-2"
+        className={cx("flex h-11 cursor-move select-none items-center gap-2 pl-3 pr-1.5", !collapsed && "border-b border-divider")}
       >
-        <span aria-hidden className="text-muted">⠿</span>
-        <h2 className="kicker">{t("diag.titleShort")}</h2>
+        <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden className="flex-none text-[#b3bac2]">
+          <g fill="currentColor"><circle cx="2" cy="2" r="1.2" /><circle cx="8" cy="2" r="1.2" /><circle cx="2" cy="7" r="1.2" /><circle cx="8" cy="7" r="1.2" /><circle cx="2" cy="12" r="1.2" /><circle cx="8" cy="12" r="1.2" /></g>
+        </svg>
+        <h2 className="text-sm font-semibold">{t("diag.titleShort")}</h2>
         {errors.length > 0 ? (
-          <span className="num flex items-center gap-1 text-[11px] text-danger">
-            <SeverityIcon severity="error" size={12} />
+          <span className="num flex items-center gap-1 text-[12px] text-[#a50d26]">
+            <SeverityIcon severity="error" size={14} />
             {errors.length}
           </span>
         ) : null}
         {warnings.length > 0 ? (
-          <span className="num flex items-center gap-1 text-[11px] text-warn">
-            <SeverityIcon severity="warning" size={12} />
+          <span className="num flex items-center gap-1 text-[12px] text-[#8a4b08]">
+            <SeverityIcon severity="warning" size={14} />
             {warnings.length}
           </span>
         ) : null}
@@ -188,7 +182,7 @@ export function DiagnosticsPanel() {
                 }
               }}
             >
-              ⤒
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 3h10M8 13V6M5 9l3-3 3 3" /></svg>
             </Button>
           ) : null}
           <Button
@@ -198,7 +192,7 @@ export function DiagnosticsPanel() {
             aria-expanded={!collapsed}
             onClick={() => setCollapsed((c) => !c)}
           >
-            {collapsed ? "▾" : "▴"}
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden className={cx("transition-transform", collapsed ? "" : "rotate-180")}><path d="m4 6 4 4 4-4" /></svg>
           </Button>
           <Button
             variant="ghost"
@@ -206,15 +200,15 @@ export function DiagnosticsPanel() {
             title={t("diag.close")}
             onClick={() => toggleDiagnostics(false)}
           >
-            ×
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="m4 4 8 8m0-8-8 8" /></svg>
           </Button>
         </div>
       </div>
 
       {collapsed ? null : (
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-3">
+        <div className="scroll-thin min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-4 py-3">
           {list.length === 0 ? (
-            <p className="border border-dashed border-divider px-3 py-6 text-xs text-muted">
+            <p className="rounded-md border border-dashed border-divider px-3 py-6 text-[13px] text-muted">
               {t("area.line.clean")}
             </p>
           ) : null}

@@ -47,8 +47,8 @@ export function drawnLook(object: DrawnObject): DrawnLook {
     };
   }
   if (object.kind === "door")
-    return { stroke: "#5980a6", fill: "#ffffff", fillOpacity: 1, dashed: false };
-  return { stroke: "#1d1f20", fill: "#d4d4d7", fillOpacity: 1, dashed: false };
+    return { stroke: "#2f5f8a", fill: "#ffffff", fillOpacity: 1, dashed: false };
+  return { stroke: "#17202a", fill: "#d4d4d7", fillOpacity: 1, dashed: false };
 }
 
 /** Formen som SVG-stig, i världskoordinater (mm). */

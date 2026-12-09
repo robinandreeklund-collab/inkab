@@ -72,15 +72,16 @@ export function Inspector({
   const priceLine = price?.lines.find((l) => l.instanceId === selectedId);
 
   return (
-    <div className="p-3">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="px-5 py-4">
+      <div className="mb-4 flex items-center justify-between">
         <button
           onClick={() => select(null)}
-          className="text-xs text-accent hover:underline"
+          className="-ml-1.5 flex h-7 items-center gap-1 rounded px-1.5 text-[13px] text-accent hover:bg-wash"
         >
-          ‹ {backLabel}
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="m10 3-5 5 5 5" /></svg>
+          {backLabel}
         </button>
-        <h2 className="kicker">{t("inspector.title")}</h2>
+        <h2 className="text-[13px] text-muted">{t("inspector.title")}</h2>
       </div>
 
       {selectedIds.length > 1 ? (
@@ -98,7 +99,7 @@ export function Inspector({
       {dimension ? <DimensionInspector dimension={dimension} /> : null}
 
       {!placement && !drawn && !dimension ? (
-        <p className="border border-dashed border-divider px-3 py-6 text-xs text-muted">
+        <p className="rounded-md border border-dashed border-divider px-3 py-6 text-[13px] text-muted">
           {t("inspector.nothing")}
         </p>
       ) : null}
@@ -106,7 +107,7 @@ export function Inspector({
       {drawn ? (
         <div>
           <div className="kicker">
-            {t("inspector.drawn")} ·{" "}
+            {t("inspector.drawn")}:{" "}
             {drawn.kind === "zone"
               ? t(zoneDef(drawn.zone).labelKey)
               : drawn.kind === "object"
@@ -182,8 +183,8 @@ export function Inspector({
                       title={t(zone.hintKey)}
                       className={`flex items-center gap-1.5 border px-2 py-1 text-left text-xs transition-colors ${
                         on
-                          ? "border-accent bg-accent text-white"
-                          : "border-divider bg-white hover:border-accent"
+                          ? "border-accent bg-wash text-ink shadow-[inset_0_0_0_1px_theme(colors.accent)]"
+                          : "border-divider bg-white hover:border-[#c5ccd3] hover:bg-[#fafbfb]"
                       }`}
                     >
                       <span
@@ -201,7 +202,7 @@ export function Inspector({
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
                 {t(zoneDef(drawn.zone).hintKey)}
               </p>
             </div>
@@ -223,8 +224,8 @@ export function Inspector({
                       title={t(o.hintKey)}
                       className={`flex items-center gap-1.5 border px-2 py-1 text-left text-xs transition-colors ${
                         on
-                          ? "border-accent bg-accent text-white"
-                          : "border-divider bg-white hover:border-accent"
+                          ? "border-accent bg-wash text-ink shadow-[inset_0_0_0_1px_theme(colors.accent)]"
+                          : "border-divider bg-white hover:border-[#c5ccd3] hover:bg-[#fafbfb]"
                       }`}
                     >
                       <span
@@ -240,7 +241,7 @@ export function Inspector({
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
                 {t(objectDef(drawn.object).hintKey)}
               </p>
             </div>
@@ -284,9 +285,9 @@ export function Inspector({
           <div className="kicker">
             {placement.machine.catalogueNumber &&
             placement.machine.catalogueNumber !== "—"
-              ? `${t("inspector.catalogue")} ${placement.machine.catalogueNumber} · `
+              ? `${t("inspector.catalogue")} ${placement.machine.catalogueNumber}, `
               : ""}
-            {placement.machine.sku} ·{" "}
+            {placement.machine.sku},{" "}
             {placement.aux
               ? t("inspector.aux")
               : `${t("inspector.pos")} ${placement.pos}`}
@@ -390,7 +391,7 @@ export function Inspector({
             <div className="flex items-center justify-between gap-2 border-b border-divider/60 py-1.5 text-[13px]">
               <span className="text-muted">{t("inspector.rotation")}</span>
               <div className="flex items-center gap-1">
-                <span className="num w-[34px] text-right text-[11px] text-muted">
+                <span className="num w-[34px] text-right text-[12px] text-muted">
                   {placement.rotation}°
                 </span>
                 <Button
@@ -474,7 +475,7 @@ export function Inspector({
             />
           ) : null}
           {placement.machine.dimensionsVerified === false ? (
-            <p className="mt-2 border border-warn px-2 py-1 text-[11px] leading-relaxed text-warn">
+            <p className="mt-2 border border-warn px-2 py-1 text-[12px] leading-relaxed text-warn">
               {t("inspector.unverified")}
             </p>
           ) : null}
@@ -491,7 +492,7 @@ export function Inspector({
 
           {item && (placement.machine.variants?.length ?? 0) > 1 ? (
             <div className="mt-4">
-              <div className="kicker mb-2">{t("inspector.variant")}</div>
+              <div className="mb-2 text-sm font-medium text-ink">{t("inspector.variant")}</div>
               <div className="space-y-1">
                 {placement.machine.variants!.map((variant) => (
                   <label
@@ -510,7 +511,7 @@ export function Inspector({
                       className="accent-accent"
                     />
                     <span className="flex-1">{variant.name}</span>
-                    <span className="num text-[11px] text-muted">
+                    <span className="num text-[12px] text-muted">
                       {meters(variant.footprint.lengthMm)} ×{" "}
                       {meters(variant.footprint.widthMm)} m
                     </span>
@@ -522,7 +523,7 @@ export function Inspector({
 
           {item && placement.machine.options.length > 0 ? (
             <div className="mt-4">
-              <div className="kicker mb-2">{t("inspector.options")}</div>
+              <div className="mb-2 text-sm font-medium text-ink">{t("inspector.options")}</div>
               <div className="space-y-1">
                 {placement.machine.options.map((option) => (
                   <label
@@ -544,7 +545,7 @@ export function Inspector({
 
           {item ? (
             <div className="mt-4">
-              <div className="kicker mb-2">{t("inspector.note")}</div>
+              <div className="mb-2 text-sm font-medium text-ink">{t("inspector.note")}</div>
               {/*
                * Texten skrivs lokalt och sparas när fältet lämnas. Storen
                * trimmar anteckningen; gjorde den det vid varje tangent gick
@@ -561,9 +562,9 @@ export function Inspector({
                 rows={3}
                 maxLength={1000}
                 placeholder={t("inspector.notePlaceholder")}
-                className="w-full resize-y border border-divider bg-white px-2 py-1 text-[13px] leading-relaxed outline-none placeholder:text-muted/70 focus:border-accent"
+                className="w-full resize-y rounded border border-[#d3d8de] bg-white px-2.5 py-1.5 text-[13px] leading-relaxed outline-none placeholder:text-muted/70 focus:border-accent"
               />
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-[12px] text-muted">
                 {t("inspector.noteHint")}
               </p>
             </div>
@@ -581,17 +582,17 @@ export function Inspector({
                 <div className="num text-xl">
                   {formatSek(priceLine.rowTotal)}
                 </div>
-                <div className="text-[11px] text-muted">
+                <div className="text-[12px] text-muted">
                   {price?.priceBookName}
                   {priceLine.optionsPrice
-                    ? ` · optioner ${formatSek(priceLine.optionsPrice)}`
+                    ? `, optioner ${formatSek(priceLine.optionsPrice)}`
                     : ""}
                 </div>
               </>
             ) : (
               <>
                 <div className="text-base">{t("inspector.priceOnRequest")}</div>
-                <div className="text-[11px] text-muted">
+                <div className="text-[12px] text-muted">
                   {t("inspector.priceOnRequestHint")}
                 </div>
               </>
@@ -685,7 +686,7 @@ function MultiInspector({
       <p className="mb-3 text-xs leading-relaxed text-muted">
         {t("multi.help")}
       </p>
-      <div className="mb-3 max-h-[260px] overflow-y-auto border border-divider">
+      <div className="mb-3 max-h-[260px] overflow-y-auto rounded-md border border-divider">
         {names.map((n) =>
           n ? (
             <button
@@ -694,7 +695,7 @@ function MultiInspector({
               className="flex w-full items-center gap-2 border-b border-divider px-2 py-1 text-left text-[12px] last:border-0 hover:bg-paper"
             >
               <span className="min-w-0 flex-1 truncate">{n.name}</span>
-              <span className="text-[10px] text-muted">{n.kind}</span>
+              <span className="text-[11px] text-muted">{n.kind}</span>
             </button>
           ) : null,
         )}
@@ -753,7 +754,7 @@ function StepButton({
         {t("inspector.stepDownload")}
       </Button>
       {message ? (
-        <p className="mt-1 text-[11px] leading-relaxed text-muted">{message}</p>
+        <p className="mt-1 text-[12px] leading-relaxed text-muted">{message}</p>
       ) : null}
     </div>
   );
@@ -800,7 +801,7 @@ function DimensionInspector({ dimension }: { dimension: Dimension }) {
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="w-full border border-divider bg-white px-2 py-1 text-sm outline-none focus:border-accent"
+          className="h-9 w-full rounded border border-[#d3d8de] bg-white px-2.5 text-sm outline-none focus:border-accent"
         />
       </label>
       <div className="mb-3 grid grid-cols-2 gap-2">
@@ -809,7 +810,7 @@ function DimensionInspector({ dimension }: { dimension: Dimension }) {
         <Field label={`${t("dim.to")} X m`}>{point("to", "x")}</Field>
         <Field label={`${t("dim.to")} Y m`}>{point("to", "y")}</Field>
       </div>
-      <p className="mb-3 text-[11px] leading-relaxed text-muted">
+      <p className="mb-3 text-[12px] leading-relaxed text-muted">
         {t("dim.help")}
       </p>
       <Button
@@ -870,7 +871,7 @@ function LengthControl({
           </Button>
         </div>
       </div>
-      <p className="mt-0.5 text-right text-[11px] text-muted">
+      <p className="mt-0.5 text-right text-[12px] text-muted">
         {t("inspector.lengthRange", {
           min: meters(range.minMm),
           max: meters(range.maxMm),

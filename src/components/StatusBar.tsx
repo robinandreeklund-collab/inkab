@@ -4,7 +4,7 @@ import { useConfigStore } from "@/store/useConfigStore";
 import { countBySeverity } from "@/lib/layout";
 import { meters, mkr } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { SeverityIcon } from "./ui";
+import { cx, SeverityIcon } from "./ui";
 import type { PriceResult } from "@/lib/server/pricing";
 
 export function StatusBar({ price }: { price: PriceResult | null }) {
@@ -24,62 +24,67 @@ export function StatusBar({ price }: { price: PriceResult | null }) {
       : null;
 
   return (
-    <div data-tour="status" className="flex h-9 flex-none items-center gap-5 border-t border-divider bg-ink px-3 text-paper">
+    <div data-tour="status" className="flex h-10 flex-none items-center gap-6 border-t border-divider bg-white px-4 text-[13px] text-subtle">
       <Item
         label={t("status.size")}
-        value={`L ${meters(metrics.totalLengthMm)} m · B ${meters(metrics.totalWidthMm)} m · H ${meters(metrics.maxHeightMm)} m`}
+        value={`${meters(metrics.totalLengthMm)} × ${meters(metrics.totalWidthMm)} × ${meters(metrics.maxHeightMm)} m`}
       />
       <Item label={t("status.area")} value={`${metrics.footprintM2} m²`} />
       <Item
         label={t("status.capacity")}
-        value={metrics.throughputPerHour > 0 ? `${metrics.throughputPerHour} pkt/h` : "—"}
+        value={metrics.throughputPerHour > 0 ? `${metrics.throughputPerHour} pkt/h` : "–"}
       />
       {metrics.bottleneck ? (
-        <span className="hidden text-[11px] text-paper/60 lg:inline">
+        <span className="hidden lg:inline">
           {t("status.bottleneck", { name: metrics.bottleneck.name })}
         </span>
       ) : null}
 
       {/*
-       * Fel och varningar i var sin bricka, med var sin ikon: röd cirkel för
-       * fel, gul triangel för varning. Förut delade de en bricka och en färg.
+       * Fel och varningar räknas var för sig, var och en med sin ikon: röd
+       * cirkel för fel, gul triangel för varning. Noll fel står kvar, grått,
+       * så att man ser att det är kontrollerat och inte bortglömt.
        */}
-      {errors === 0 && warnings === 0 ? (
+      <div className="flex items-center gap-1">
         <button
           onClick={() => toggleDiagnostics(true)}
-          className="num border border-paper/30 px-2 py-0.5 text-xs text-paper/70 transition-colors hover:border-paper"
+          className={cx(
+            "flex h-7 items-center gap-1.5 rounded px-2",
+            errors > 0 ? "font-medium text-[#a50d26] hover:bg-dangerbg" : "text-muted hover:bg-paper",
+          )}
         >
-          {t("status.noIssues")}
-        </button>
-      ) : (
-        <div className="flex items-center gap-1.5">
           {errors > 0 ? (
-            <button
-              onClick={() => toggleDiagnostics(true)}
-              className="num flex items-center gap-1.5 border border-danger bg-danger px-2 py-0.5 text-xs text-white"
-            >
-              <SeverityIcon severity="error" size={12} className="[&_circle]:fill-white [&_path]:stroke-danger" />
-              {t("status.errors", { count: errors })}
-            </button>
-          ) : null}
+            <SeverityIcon severity="error" size={14} />
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden>
+              <circle cx="8" cy="8" r="7" fill="#dfe2e6" />
+              <path d="m5.5 5.5 5 5m0-5-5 5" stroke="#6b7580" strokeWidth="1.5" />
+            </svg>
+          )}
+          {t("status.errors", { count: errors })}
+        </button>
+        <button
+          onClick={() => toggleDiagnostics(true)}
+          className={cx(
+            "flex h-7 items-center gap-1.5 rounded px-2",
+            warnings > 0 ? "font-medium text-[#8a4b08] hover:bg-warnbg" : "text-muted hover:bg-paper",
+          )}
+        >
           {warnings > 0 ? (
-            <button
-              onClick={() => toggleDiagnostics(true)}
-              className="num flex items-center gap-1.5 border border-warnfill bg-warnfill px-2 py-0.5 text-xs text-ink"
-            >
-              <SeverityIcon severity="warning" size={12} />
-              {t("status.warnings", { count: warnings })}
-            </button>
-          ) : null}
-        </div>
-      )}
+            <SeverityIcon severity="warning" size={14} />
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden>
+              <path d="M8 1.8 15 14H1z" fill="#dfe2e6" />
+            </svg>
+          )}
+          {t("status.warnings", { count: warnings })}
+        </button>
+      </div>
 
       {priceLabel ? (
         <div className="ml-auto flex items-baseline gap-2">
-          <span className="kicker text-paper/50">
-            {price?.totals ? t("status.listPrice") : t("status.priceRange")}
-          </span>
-          <span className="num text-sm">{priceLabel}</span>
+          <span>{price?.totals ? t("status.listPrice") : t("status.priceRange")}</span>
+          <span className="num font-medium text-ink">{priceLabel}</span>
         </div>
       ) : null}
     </div>
@@ -88,9 +93,9 @@ export function StatusBar({ price }: { price: PriceResult | null }) {
 
 function Item({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline gap-2">
-      <span className="kicker text-paper/50">{label}</span>
-      <span className="num text-xs">{value}</span>
+    <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+      <span>{label}</span>
+      <span className="num text-ink">{value}</span>
     </div>
   );
 }

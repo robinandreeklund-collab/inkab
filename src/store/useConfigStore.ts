@@ -8,7 +8,7 @@ import {
   makeLibrary,
   type MachineLibrary,
 } from "@/lib/library";
-import { defaultConfig, lineItem } from "@/lib/templates";
+import { defaultConfig, lineItem, templateConfig } from "@/lib/templates";
 import { isLocale, preferredLocale, type Locale } from "@/lib/i18n/locale";
 import { translate } from "@/lib/i18n/translate";
 import { claimedBox, defaultStartPoint, freeSpot } from "@/lib/solver";
@@ -393,8 +393,25 @@ function readLog(): LogEntry[] {
 /** Maskinerna som de kom från servern, på svenska. Se setLibrary. */
 let sourceMachines: Machine[] = BUILTIN_LIBRARY.machines;
 
+/**
+ * Standardritningen som ingen ännu rört, eller null när kunden har en egen.
+ *
+ * Den byggs innan serverns katalog hunnit laddas, alltså med det inbyggda
+ * bibliotekets mått. När katalogen kommer byggs den om med de riktiga måtten
+ * (se setLibrary) — annars öppnade "Fortsätt" en ritning där maskinerna
+ * krockade. Startsidan använder den också för att avgöra om det finns ett
+ * påbörjat projekt att fortsätta med.
+ */
+let pristineConfig: Configuration | null = null;
+
+/** Sant när konfigurationen är den orörda standardritningen. */
+export function isPristine(config: Configuration): boolean {
+  return config === pristineConfig;
+}
+
 export const useConfigStore = create<State & Actions>((set, get) => {
   const initial = defaultConfig();
+  pristineConfig = initial;
   /** Konfigurationen när pågående drag började, eller null. Se beginGesture. */
   let gestureBase: Configuration | null = null;
 
@@ -672,10 +689,16 @@ export const useConfigStore = create<State & Actions>((set, get) => {
        */
       sourceMachines = machines;
       const library = makeLibrary(localizeMachines(machines, get().locale));
+      let config = get().config;
+      if (isPristine(config)) {
+        config = templateConfig("strolinje", library, t());
+        pristineConfig = config;
+      }
       set({
         library,
+        config,
         libraryLoaded: true,
-        layout: computeLayout(get().config, library, t()),
+        layout: computeLayout(config, library, t()),
       });
     },
 

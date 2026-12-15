@@ -1596,7 +1596,7 @@ function buildDimensions(
   const W = cfg.hall.widthMm / 1000;
   const CLEAR = cfg.hall.clearHeightMm / 1000;
   const ACCENT = 0x5980a6;
-  const m = (v: number) => `${v.toFixed(1).replace(".", ",")} m`;
+  const m = (v: number) => `${v.toFixed(2).replace(".", ",")} m`;
 
   const add = (
     sprite: ReturnType<typeof dimLabel>,

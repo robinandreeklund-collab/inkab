@@ -115,7 +115,7 @@ export function NumberInput({
   suffix,
   min,
   max,
-  step = "0.1",
+  step = "0.01",
 }: {
   value: string;
   onCommit: (raw: string) => void;

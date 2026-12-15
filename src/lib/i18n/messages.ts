@@ -225,7 +225,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tool.truckHint":
       "Dra en rektangel där trucken kör eller hämtar. Kan vara en hel gata eller bara en hämtzon.",
     "tool.nogoHint": "Dra en rektangel för att spärra en yta.",
-    "tool.measureHint": "Dra mellan två punkter för att mäta avståndet.",
+    "tool.measureHint":
+      "Dra mellan två punkter för att mäta. Änden fäster i hörn, och linjen låses till 0, 45 och 90 grader när den ligger nära. Håll Skift för att alltid låsa vinkeln.",
     "inspector.aux": "Hjälpobjekt",
     "inspector.catalogue": "Katalog",
     "inspector.pos": "Position",
@@ -382,7 +383,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Hämtar maskinkatalogen — mallen öppnas så fort den är här.",
     "dim.saved": "Sparat mått",
     "dim.savedTip":
-      "Klicka för att markera. Den markerade måttlinjens ändar går att dra; Skift låser vågrätt eller lodrätt.",
+      "Klicka för att markera. Den markerade måttlinjens ändar går att dra och fäster i hörn; Skift låser vinkeln till 0, 45 eller 90 grader.",
     "dim.note": "Vad mäts?",
     "dim.notePlaceholder": "T.ex. fritt mellan pelarna",
     "dim.from": "Från",
@@ -633,9 +634,9 @@ export const MESSAGES: Record<Locale, Messages> = {
 
     "tip.measure.title": "Mät avstånd",
     "tip.measure.body":
-      "Dra mellan två punkter för att se avståndet. Släpp, skriv gärna vad som mäts och välj Spara mått, så ligger måttet kvar på ritningen. Skift låser vågrätt eller lodrätt.",
+      "Dra mellan två punkter för att se avståndet. Änden fäster i hörn i hallen, väggar, portar och maskiner, och linjen låses till 0, 45 och 90 grader när den ligger nära. Släpp, skriv gärna vad som mäts och välj Spara mått, så ligger måttet kvar på ritningen.",
     "tip.measure.hint":
-      "Dra mellan två punkter. Håll Skift för ett rakt mått, vågrätt eller lodrätt. När du släpper kan du skriva en kommentar och välja Spara mått eller Ta bort.",
+      "Dra mellan två punkter. Änden fäster i hörn, och en fyrkant visar när den gör det. Linjen låses till 0, 45 och 90 grader; håll Skift för att alltid låsa. När du släpper kan du skriva en kommentar och välja Spara mått eller Ta bort.",
     "tip.zones.body":
       "Visar de streckade ytorna runt maskinerna: fritt utrymme, serviceytor och skyddszoner som måste hållas fria. En förklaring visas i planens nedre vänstra hörn.",
     "cad.hallResize.title": "Ändra hallens yta",
@@ -1159,6 +1160,8 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Urtaget följer med när hallens mått ändras. Dra i den grå ytan i planen för att finjustera.",
     "hallShape.rectHelp":
       "Välj L, U eller T för en hall som inte är rektangulär, eller avfasad för en vinklad vägg i ett hörn.",
+    "rail.compact": "Bara ikoner",
+    "rail.expand": "Visa namnen",
   },
 
   en: {
@@ -1365,7 +1368,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     "tool.truckHint":
       "Drag a rectangle where the forklift drives or collects. It can be a whole aisle or just a pickup bay.",
     "tool.nogoHint": "Drag a rectangle to block off an area.",
-    "tool.measureHint": "Drag between two points to measure the distance.",
+    "tool.measureHint":
+      "Drag between two points to measure. The end snaps to corners, and the line locks to 0, 45 and 90 degrees when it is close. Hold Shift to always lock the angle.",
     "inspector.aux": "Ancillary item",
     "inspector.catalogue": "Catalogue",
     "inspector.pos": "Position",
@@ -1523,7 +1527,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Loading the machine catalogue — the template opens as soon as it arrives.",
     "dim.saved": "Saved dimension",
     "dim.savedTip":
-      "Click to select. The selected dimension's ends can be dragged; Shift locks it horizontal or vertical.",
+      "Click to select. The selected dimension's ends can be dragged and snap to corners; Shift locks the angle to 0, 45 or 90 degrees.",
     "dim.note": "What is measured?",
     "dim.notePlaceholder": "E.g. clear between the columns",
     "dim.from": "From",
@@ -1778,9 +1782,9 @@ export const MESSAGES: Record<Locale, Messages> = {
 
     "tip.measure.title": "Measure distance",
     "tip.measure.body":
-      "Drag between two points to see the distance. Release, optionally note what is measured, and choose Save dimension to keep it on the drawing. Shift locks it horizontal or vertical.",
+      "Drag between two points to see the distance. The end snaps to corners of the hall, walls, doors and machines, and the line locks to 0, 45 and 90 degrees when it is close. Release, optionally note what is measured, and choose Save dimension to keep it on the drawing.",
     "tip.measure.hint":
-      "Drag between two points. Hold Shift for a straight dimension, horizontal or vertical. When you release you can add a comment and choose Save dimension or Remove.",
+      "Drag between two points. The end snaps to corners, and a square shows when it does. The line locks to 0, 45 and 90 degrees; hold Shift to always lock it. When you release you can add a comment and choose Save dimension or Remove.",
     "tip.zones.body":
       "Shows the dashed areas around the machines: free space, service areas and safety zones that must be kept clear. A legend appears in the lower left corner of the plan.",
     "cad.hallResize.title": "Resize the hall",
@@ -2305,6 +2309,8 @@ export const MESSAGES: Record<Locale, Messages> = {
       "The cut-out follows when the hall dimensions change. Drag the grey area in the plan to fine-tune it.",
     "hallShape.rectHelp":
       "Choose L, U or T for a hall that isn't rectangular, or cut corner for an angled wall in a corner.",
+    "rail.compact": "Icons only",
+    "rail.expand": "Show names",
   },
 
   de: {
@@ -2514,7 +2520,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Ziehen Sie ein Rechteck dort, wo der Stapler fährt oder abholt. Das kann eine ganze Gasse oder nur eine Abholzone sein.",
     "tool.nogoHint": "Ziehen Sie ein Rechteck, um eine Fläche zu sperren.",
     "tool.measureHint":
-      "Ziehen Sie zwischen zwei Punkten, um den Abstand zu messen.",
+      "Zwischen zwei Punkten ziehen, um zu messen. Das Ende rastet an Ecken ein, und die Linie rastet bei 0, 45 und 90 Grad ein, wenn sie nahe dran ist. Umschalt halten, um den Winkel immer zu sperren.",
     "inspector.aux": "Nebenobjekt",
     "inspector.catalogue": "Katalog",
     "inspector.pos": "Position",
@@ -2673,7 +2679,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Maschinenkatalog wird geladen — die Vorlage öffnet sich, sobald er da ist.",
     "dim.saved": "Gespeichertes Maß",
     "dim.savedTip":
-      "Zum Auswählen klicken. Die Enden des ausgewählten Maßes lassen sich ziehen; Umschalt fixiert waagerecht oder senkrecht.",
+      "Zum Auswählen klicken. Die Enden des ausgewählten Maßes lassen sich ziehen und rasten an Ecken ein; Umschalt sperrt den Winkel auf 0, 45 oder 90 Grad.",
     "dim.note": "Was wird gemessen?",
     "dim.notePlaceholder": "Z. B. frei zwischen den Säulen",
     "dim.from": "Von",
@@ -2932,9 +2938,9 @@ export const MESSAGES: Record<Locale, Messages> = {
 
     "tip.measure.title": "Abstand messen",
     "tip.measure.body":
-      "Ziehen Sie zwischen zwei Punkten, um den Abstand zu sehen. Loslassen, optional notieren, was gemessen wird, und Maß speichern wählen, dann bleibt es in der Zeichnung. Umschalt fixiert waagerecht oder senkrecht.",
+      "Ziehen Sie zwischen zwei Punkten, um den Abstand zu sehen. Das Ende rastet an Ecken von Halle, Wänden, Toren und Maschinen ein, und die Linie rastet bei 0, 45 und 90 Grad ein, wenn sie nahe dran ist. Loslassen, optional notieren, was gemessen wird, und Maß speichern wählen, dann bleibt es in der Zeichnung.",
     "tip.measure.hint":
-      "Zwischen zwei Punkten ziehen. Mit gedrückter Umschalttaste wird das Maß gerade, waagrecht oder senkrecht. Nach dem Loslassen können Sie einen Kommentar schreiben und Maß speichern oder Entfernen wählen.",
+      "Zwischen zwei Punkten ziehen. Das Ende rastet an Ecken ein, ein Quadrat zeigt das an. Die Linie rastet bei 0, 45 und 90 Grad ein; Umschalt halten, um sie immer zu sperren. Nach dem Loslassen können Sie einen Kommentar schreiben und Maß speichern oder Entfernen wählen.",
     "tip.zones.body":
       "Zeigt die gestrichelten Flächen um die Maschinen: Freiraum, Serviceflächen und Schutzzonen, die frei bleiben müssen. Eine Legende erscheint unten links im Plan.",
     "cad.hallResize.title": "Hallenfläche ändern",
@@ -3473,5 +3479,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       "Die Aussparung passt sich an, wenn sich die Hallenmaße ändern. Ziehen Sie die graue Fläche im Grundriss zum Feinjustieren.",
     "hallShape.rectHelp":
       "Wählen Sie L, U oder T für eine nicht rechteckige Halle oder Schräge für eine schräge Wand in einer Ecke.",
+    "rail.compact": "Nur Symbole",
+    "rail.expand": "Namen anzeigen",
   },
 };

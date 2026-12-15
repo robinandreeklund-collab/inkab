@@ -6,7 +6,9 @@ import type { DrawnObject } from "@/lib/types";
  * Portens avstånd till närmaste vägg.
  *
  * Den som flyttar en port vill veta hur långt det är till hörnet åt båda håll
- * — det fria måttet, från portens kant till väggens insida.
+ * Mot hallens kant mäts till kantlinjen, så att måtten längs väggen går ihop
+ * med hallens längd och portens läge. Mot en ritad mellanvägg mäts till
+ * väggens yta.
  */
 
 const T = WALL_THICKNESS_MM;
@@ -29,11 +31,12 @@ describe("doorClearance", () => {
   const walls = hallWalls(HALL);
   const door = { x: 10_000, y: HALL.widthMm - T / 2, l: 4000, w: T };
 
-  it("mäter till hörnens insida på båda sidor", () => {
+  it("mäter till hallens kantlinje på båda sidor", () => {
     const c = doorClearance(door, walls)!;
     expect(c.alongX).toBe(true);
-    expect(c.before).toBe(10_000 - T / 2);
-    expect(c.after).toBe(HALL.lengthMm - T / 2 - 14_000);
+    expect(c.before).toBe(10_000);
+    expect(c.after).toBe(HALL.lengthMm - 14_000);
+    expect(c.before + (c.to - c.from) + c.after).toBe(HALL.lengthMm);
   });
 
   it("räknar en mellanvägg som går ut från väggen", () => {
@@ -61,8 +64,8 @@ describe("doorClearance", () => {
     const side = { x: -T / 2, y: 6000, l: T, w: 4000 };
     const c = doorClearance(side, walls)!;
     expect(c.alongX).toBe(false);
-    expect(c.before).toBe(6000 - T / 2);
-    expect(c.after).toBe(HALL.widthMm - T / 2 - 10_000);
+    expect(c.before).toBe(6000);
+    expect(c.after).toBe(HALL.widthMm - 10_000);
   });
 
   it("ger null för en port utan vägg", () => {

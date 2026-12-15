@@ -32,7 +32,11 @@ import {
   makeDimension,
   MAX_DIMENSIONS,
   MIN_DIMENSION_MM,
-  straighten,
+  angleDeg,
+  cornerPoints,
+  measureEnd,
+  snapToPoint,
+  type MeasureSnap,
 } from "@/lib/dimensions";
 import { ROTATE_ARC, ROTATE_TIP, TipCard, ViewBar } from "./ui";
 import { toolHelp } from "./toolHelp";
@@ -68,6 +72,9 @@ type Measure = {
   from: Vec2;
   to: Vec2;
   done?: boolean;
+  /** Vad ändarna fäste mot: ett hörn, en låst vinkel eller inget. */
+  snapFrom?: MeasureSnap;
+  snapTo?: MeasureSnap;
   /** Var notisen ska stå, i ritytans skärmkoordinater. Satt när mätningen är klar. */
   screen?: { x: number; y: number };
 } | null;
@@ -235,6 +242,26 @@ export function CadView() {
   );
 
   const strokeUnit = viewBox.l / 900;
+  /**
+   * Hörn som mätningen fäster mot: hallens, väggarnas, portarnas, zonernas
+   * och maskinernas, och ändarna på mått som redan står på ritningen.
+   */
+  const measurePoints = useMemo(
+    () => [
+      ...cornerPoints([
+        { x: 0, y: 0, l: config.hall.lengthMm, w: config.hall.widthMm },
+        ...config.drawn,
+        ...layout.placements.map((p) => p.bbox),
+      ]),
+      ...(config.dimensions ?? []).flatMap((d) => [d.from, d.to]),
+    ],
+    [config.hall.lengthMm, config.hall.widthMm, config.drawn, layout.placements, config.dimensions],
+  );
+  /** Räckvidden för att fästa, 14 skärmpunkter omräknat till mm. */
+  const snapReachMm = () => {
+    const scale = svgRef.current?.getScreenCTM()?.a;
+    return scale ? 14 / scale : strokeUnit * 14;
+  };
   /** Befintliga väggar, som nya väggar och portar fäster mot. */
   const walls = config.drawn.filter((d) => d.kind === "wall");
 
@@ -574,7 +601,7 @@ export function CadView() {
         x: Math.round(pt.x / 10) * 10,
         y: Math.round(pt.y / 10) * 10,
       };
-      const point = e.shiftKey ? straighten(other, raw) : raw;
+      const point = measureEnd(other, raw, measurePoints, snapReachMm(), e.shiftKey).point;
       latest = { ...dimension, [end]: point };
       setEditing(latest);
     };
@@ -703,12 +730,17 @@ export function CadView() {
        * Skift låser måttet till vågrätt eller lodrätt. Släpper man ligger
        * mätningen kvar med en knapp för att spara den på ritningen.
        */
-      let latest = { from: start, to: start };
+      const reach = snapReachMm();
+      const corner = snapToPoint(start, measurePoints, reach);
+      const from = corner ?? start;
+      const snapFrom: MeasureSnap = corner ? "corner" : null;
+      let latest: NonNullable<Measure> = { from, to: from, snapFrom };
       setMeasure(latest);
       const move = (e: PointerEvent) => {
         const now = toWorld(e);
         if (!now) return;
-        latest = { from: start, to: e.shiftKey ? straighten(start, now) : now };
+        const end = measureEnd(from, now, measurePoints, reach, e.shiftKey);
+        latest = { from, to: end.point, snapFrom, snapTo: end.snap };
         setMeasure(latest);
       };
       const up = () => {
@@ -2053,12 +2085,19 @@ function MeasureLine({
       />
       <circle cx={a.x} cy={a.y} r={u * 3} fill="#2f5f8a" />
       <circle cx={b.x} cy={b.y} r={u * 3} fill="#2f5f8a" />
+      {/* En fyrkant runt änden när den fäst i ett hörn. */}
+      {measure.snapFrom === "corner" ? (
+        <rect x={a.x - u * 7} y={a.y - u * 7} width={u * 14} height={u * 14} fill="none" stroke="#2f5f8a" strokeWidth={u * 1.4} />
+      ) : null}
+      {measure.snapTo === "corner" ? (
+        <rect x={b.x - u * 7} y={b.y - u * 7} width={u * 14} height={u * 14} fill="none" stroke="#2f5f8a" strokeWidth={u * 1.4} />
+      ) : null}
       {measure.done ? null : (
         <>
           <rect
-            x={mid.x - u * 34}
+            x={mid.x - u * 62}
             y={mid.y - u * 14}
-            width={u * 68}
+            width={u * 124}
             height={u * 20}
             fill="#ffffff"
             stroke="#2f5f8a"
@@ -2072,7 +2111,7 @@ function MeasureLine({
             fill="#17202a"
             className="num"
           >
-            {meters(dimensionLength(measure))} m
+            {meters(dimensionLength(measure))} m · {Math.round(angleDeg(a, b) % 180)}°
           </text>
         </>
       )}

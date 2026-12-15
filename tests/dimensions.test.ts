@@ -61,3 +61,26 @@ describe("sparade mått i DXF-filen", () => {
     expect(dxf).toContain("6.00 m Fritt");
   });
 });
+
+describe("mätningen fäster i hörn och vinklar", () => {
+  it("låser till 45 och 90 grader", async () => {
+    const { lockAngle, angleDeg } = await import("@/lib/dimensions");
+    const p = lockAngle({ x: 0, y: 0 }, { x: 1000, y: -1100 });
+    expect(angleDeg({ x: 0, y: 0 }, p)).toBe(45);
+    expect(lockAngle({ x: 0, y: 0 }, { x: 1000, y: 30 })).toEqual({ x: 1000, y: 0 });
+  });
+
+  it("tar ett hörn inom räckhåll före vinkeln", async () => {
+    const { measureEnd, cornerPoints } = await import("@/lib/dimensions");
+    const points = cornerPoints([{ x: 0, y: 0, l: 19_600, w: 19_000 }]);
+    const end = measureEnd({ x: 0, y: 0 }, { x: 19_550, y: 18_950 }, points, 200, false);
+    expect(end).toEqual({ point: { x: 19_600, y: 19_000 }, snap: "corner" });
+  });
+
+  it("låser nästan vågräta mått och lämnar fria mått fria", async () => {
+    const { measureEnd } = await import("@/lib/dimensions");
+    expect(measureEnd({ x: 0, y: 0 }, { x: 5000, y: 100 }, [], 200, false).snap).toBe("angle");
+    expect(measureEnd({ x: 0, y: 0 }, { x: 5000, y: 1500 }, [], 200, false).snap).toBeNull();
+    expect(measureEnd({ x: 0, y: 0 }, { x: 5000, y: 1500 }, [], 200, true).snap).toBe("angle");
+  });
+});

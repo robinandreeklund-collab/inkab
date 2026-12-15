@@ -159,6 +159,11 @@ export function hallWalls(hall: { lengthMm: number; widthMm: number }): DrawnObj
   ];
 }
 
+/** Sant för de väggar hallWalls ger: hallens egna kanter. */
+export function isHallEdge(wall: { id: string }): boolean {
+  return wall.id.startsWith("hall-");
+}
+
 /** Portens fria avstånd längs väggen den sitter i, åt båda håll. */
 export type DoorClearance = {
   /** Sant om väggen går i X-led. */
@@ -222,6 +227,14 @@ export function doorClearance(
     const spanLo = alongX ? wall.y : wall.x;
     const spanHi = alongX ? wall.y + wall.w : wall.x + wall.l;
     if (across < spanLo - 1 || across > spanHi + 1) continue;
+    if (isHallEdge(wall)) {
+      // Hallens kant mäts till kantlinjen, inte till väggens insida: samma
+      // linje som portens läge i inspektorn och hallens totalmått räknas
+      // från. Annars går måtten längs väggen inte ihop med hallens längd.
+      const line = alongX ? wall.x + wall.l / 2 : wall.y + wall.w / 2;
+      consider(line, line);
+      continue;
+    }
     consider(alongX ? wall.x : wall.y, alongX ? wall.x + wall.l : wall.y + wall.w);
   }
 

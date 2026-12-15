@@ -18,6 +18,7 @@ import { AreaPanel } from "./AreaPanel";
 import { StatusBar } from "./StatusBar";
 import { Topbar } from "./Topbar";
 import { MODEL_TOOLS, ToolRail } from "./ToolRail";
+import { cx } from "./ui";
 import type { PriceResult, Role } from "@/lib/server/pricing";
 import type { SessionUser } from "./AuthDialog";
 
@@ -58,6 +59,26 @@ export function AppShell() {
   const role: Role = user?.role ?? "guest";
   // /admin skickar hit besökare som saknar behörighet; öppna inloggningen direkt.
   const [askLogin, setAskLogin] = useState(false);
+  /** Verktygsraden i planen: med namn eller bara ikoner. Minns mellan besök. */
+  const [railCompact, setRailCompact] = useState(false);
+  useEffect(() => {
+    try {
+      setRailCompact(localStorage.getItem("inkab.rail.compact") === "1");
+    } catch {
+      /* privat läge: raden visas med namn */
+    }
+  }, []);
+  const toggleRail = useCallback(() => {
+    setRailCompact((was) => {
+      const next = !was;
+      try {
+        localStorage.setItem("inkab.rail.compact", next ? "1" : "0");
+      } catch {
+        /* inget att spara i */
+      }
+      return next;
+    });
+  }, []);
   const [price, setPrice] = useState<PriceResult | null>(null);
   const priceRequest = useRef(0);
   /** Det som kopierades med Ctrl+C. Klistras in som kopior med Ctrl+V. */
@@ -352,9 +373,25 @@ export function AppShell() {
 
         <main className="relative flex min-w-0 flex-1 flex-col">
           <LibraryBar />
-          <div data-tour="canvas" className="relative min-h-0 flex-1">
+          <div data-tour="canvas" className="relative min-h-0 flex-1 bg-paper">
             <ShareNotice />
-            {view === "model" ? <ModelView /> : <CadView />}
+            {/*
+              I planen står verktygsraden i en egen kolumn till höger, inte
+              ovanpå ritningen: testarna såg hallens hörn och portar
+              försvinna under menyn. Kolumnen är lika bred som raden.
+            */}
+            {view === "model" ? (
+              <ModelView />
+            ) : (
+              <div
+                className={cx(
+                  "absolute inset-y-0 left-0 border-r border-divider",
+                  railCompact ? "right-[60px]" : "right-[160px]",
+                )}
+              >
+                <CadView />
+              </div>
+            )}
             <DraftJobWatcher />
             <DiagnosticsPanel />
             {/* Assistenten kostar per fråga och är till för kunder med konto. */}
@@ -367,7 +404,7 @@ export function AppShell() {
             {view === "model" ? (
               <ToolRail side="left" tools={MODEL_TOOLS} layers={false} />
             ) : (
-              <ToolRail />
+              <ToolRail compact={railCompact} onToggleCompact={toggleRail} />
             )}
           </div>
         </main>

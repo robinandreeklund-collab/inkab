@@ -1,4 +1,4 @@
-export function meters(mm: number, decimals = 1): string {
+export function meters(mm: number, decimals = 2): string {
   return (mm / 1000).toFixed(decimals).replace(".", ",");
 }
 

@@ -57,20 +57,25 @@ function RailButton({
   shortcut,
   active,
   onClick,
+  compact = false,
 }: {
   icon: string;
   label: string;
   shortcut?: string;
   active: boolean;
   onClick: () => void;
+  /** Bara ikonen; namnet finns kvar för skärmläsare och i tipset. */
+  compact?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
+      aria-label={compact ? label : undefined}
       className={cx(
-        "flex h-8 w-[128px] items-center gap-2 rounded px-2 text-left text-[13px]",
+        "flex h-8 items-center gap-2 rounded text-left text-[13px]",
+        compact ? "w-9 justify-center" : "w-[128px] px-2",
         active
           ? "bg-wash font-medium text-accentdeep"
           : "text-ink hover:bg-paper",
@@ -88,8 +93,8 @@ function RailButton({
       >
         <path d={icon} />
       </svg>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {shortcut ? (
+      {compact ? null : <span className="min-w-0 flex-1 truncate">{label}</span>}
+      {shortcut && !compact ? (
         <kbd
           className={cx(
             "num flex-none text-[11px]",
@@ -109,6 +114,7 @@ function KindPicker<K extends string>({
   active,
   onPick,
   t,
+  flyout = false,
 }: {
   items: readonly {
     id: K;
@@ -120,9 +126,18 @@ function KindPicker<K extends string>({
   active: K;
   onPick: (id: K) => void;
   t: (key: string) => string;
+  /** I den smala raden fälls väljaren ut åt vänster i stället för under. */
+  flyout?: boolean;
 }) {
   return (
-    <div className="anim-fade ml-2 flex w-[120px] flex-col gap-0.5 border-l border-divider py-0.5 pl-1.5">
+    <div
+      className={cx(
+        "anim-fade flex w-[120px] flex-col gap-0.5",
+        flyout
+          ? "absolute right-full top-0 mr-2 rounded-md border border-divider bg-white p-1 shadow-[0_1px_3px_rgba(23,32,42,0.08)]"
+          : "ml-2 border-l border-divider py-0.5 pl-1.5",
+      )}
+    >
       {items.map((item) => (
         <button
           key={item.id}
@@ -151,9 +166,15 @@ function KindPicker<K extends string>({
 export function ToolRail({
   side = "right",
   tools = PLAN_TOOLS,
+  compact = false,
+  onToggleCompact,
 }: {
   side?: "left" | "right";
   tools?: Tool[];
+  /** Bara ikoner, för den som vill ha mer av ritningen. */
+  compact?: boolean;
+  /** Ges den visas en knapp längst ned som växlar mellan namn och ikoner. */
+  onToggleCompact?: () => void;
   /** Lagren står nu i raden ovanför ritningen; parametern finns kvar för gamla anrop. */
   layers?: boolean;
 }) {
@@ -181,7 +202,7 @@ export function ToolRail({
       {tools.map((value) => {
         const help = toolHelp(t, value);
         return (
-          <div key={value} className="flex flex-col gap-0.5">
+          <div key={value} className="relative flex flex-col gap-0.5">
             <Tip side={tipSide} title={help.title} body={help.body}>
               <RailButton
                 icon={ICON[value]}
@@ -189,6 +210,7 @@ export function ToolRail({
                 shortcut={help.shortcut}
                 active={tool === value}
                 onClick={() => setTool(value)}
+                compact={compact}
               />
             </Tip>
             {/*
@@ -203,6 +225,7 @@ export function ToolRail({
                 active={zoneKind}
                 onPick={setZoneKind}
                 t={t}
+                flyout={compact}
               />
             ) : null}
             {value === "object" && tool === "object" ? (
@@ -211,12 +234,29 @@ export function ToolRail({
                 active={objectKind}
                 onPick={setObjectKind}
                 t={t}
+                flyout={compact}
               />
             ) : null}
           </div>
         );
       })}
-
+      {onToggleCompact ? (
+        <button
+          type="button"
+          onClick={onToggleCompact}
+          aria-label={compact ? t("rail.expand") : t("rail.compact")}
+          title={compact ? t("rail.expand") : t("rail.compact")}
+          className={cx(
+            "mt-0.5 flex h-7 items-center gap-2 rounded border-t border-divider text-[12px] text-subtle hover:bg-paper hover:text-ink",
+            compact ? "w-9 justify-center" : "w-[128px] px-2",
+          )}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+            <path d={compact ? "M10 3 5 8l5 5" : "M6 3l5 5-5 5"} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {compact ? null : <span>{t("rail.compact")}</span>}
+        </button>
+      ) : null}
     </div>
   );
 }

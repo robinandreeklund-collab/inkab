@@ -20,12 +20,12 @@ export function ShareNotice() {
 
   if (!notice) return null;
 
-  const broken = notice.kind !== "loaded";
+  const broken = notice.kind === "unreadable" || notice.kind === "invalid";
 
   return (
     <div
       role="status"
-      className={`no-print absolute left-1/2 top-3 z-30 w-[min(680px,calc(100%-2rem))] -translate-x-1/2 border bg-white px-3 py-2 shadow-lg ${
+      className={`anim-enter no-print absolute left-1/2 top-3 z-30 w-[min(680px,calc(100%-2rem))] -translate-x-1/2 rounded-lg border bg-white px-3 py-2 shadow-lg ${
         broken ? "border-danger" : "border-accent"
       }`}
     >
@@ -41,6 +41,11 @@ export function ShareNotice() {
                 </span>
               ) : null}
             </>
+          ) : notice.kind === "newProject" ? (
+            <>
+              <strong>{t("newProject.started")}</strong>{" "}
+              {t("newProject.previousSaved", { name: notice.previousName || t("start.continue.untitled") })}
+            </>
           ) : notice.kind === "unreadable" ? (
             <>
               <strong>{t("share.unreadable.title")}</strong> {t("share.unreadable.body")}
@@ -53,7 +58,7 @@ export function ShareNotice() {
         </div>
 
         <div className="flex shrink-0 gap-1">
-          {notice.kind === "loaded" && notice.hadLocalDraft ? (
+          {(notice.kind === "loaded" && notice.hadLocalDraft) || notice.kind === "newProject" ? (
             <Button size="sm" onClick={() => restore()}>
               {t("share.restore")}
             </Button>

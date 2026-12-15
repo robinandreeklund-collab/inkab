@@ -11,6 +11,33 @@ import type { LibraryDocument } from "@/lib/machineSchema";
  *     utgångsläget — då följer CAD-måtten, portarna och zonerna med, eftersom
  *     de hör ihop med modellen.
  */
+/**
+ * Portar som var fel i utgångsläget och har rättats där. En databas som
+ * fortfarande bär exakt de gamla portarna får de rättade — har admin ändrat
+ * dem står admins version kvar.
+ *
+ * Paketlyftarna hade flödet längs gafflarna, från gaffelspetsarna rakt in i
+ * stativet. Paketet ligger tvärs över gafflarna och går längs stativet.
+ */
+const CORRECTED_PORTS: Record<string, { in: [number, number]; out: [number, number]; dir: string }> = {
+  "paketlyft-fast": { in: [0, 1825], out: [2584, 1825], dir: "x+" },
+  lyft: { in: [0, 500], out: [889, 500], dir: "x+" },
+};
+
+function hasOldPorts(machine: LibraryDocument["machines"][number]): boolean {
+  const old = CORRECTED_PORTS[machine.id];
+  if (!old || machine.ports.length !== 2) return false;
+  const at = (role: string) => machine.ports.find((p) => p.role === role);
+  const a = at("in");
+  const b = at("out");
+  return Boolean(
+    a && b &&
+      a.dir === old.dir && b.dir === old.dir &&
+      a.pos.x === old.in[0] && a.pos.y === old.in[1] &&
+      b.pos.x === old.out[0] && b.pos.y === old.out[1],
+  );
+}
+
 export function mergeSeedInto(
   stored: LibraryDocument,
   seed: LibraryDocument,
@@ -33,6 +60,14 @@ export function mergeSeedInto(
         footprint: { ...seedMachine.footprint },
         ports: JSON.parse(JSON.stringify(seedMachine.ports)),
         zones: JSON.parse(JSON.stringify(seedMachine.zones)),
+      };
+      changed = true;
+    }
+    const fixAt = byId.get(seedMachine.id);
+    if (fixAt !== undefined && hasOldPorts(machines[fixAt]) && !hasOldPorts(seedMachine)) {
+      machines[fixAt] = {
+        ...machines[fixAt],
+        ports: JSON.parse(JSON.stringify(seedMachine.ports)),
       };
       changed = true;
     }

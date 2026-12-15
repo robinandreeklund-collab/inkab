@@ -9,6 +9,7 @@ import {
   type MachineLibrary,
 } from "@/lib/library";
 import { defaultConfig, lineItem, templateConfig } from "@/lib/templates";
+import { syncHallShape } from "@/lib/hallShape";
 import { isLocale, preferredLocale, type Locale } from "@/lib/i18n/locale";
 import { translate } from "@/lib/i18n/translate";
 import { claimedBox, defaultStartPoint, freeSpot } from "@/lib/solver";
@@ -144,7 +145,9 @@ type Screen = "onboarding" | "configurator" | "quote";
 export type ShareNotice =
   | { kind: "loaded"; reference: string; hadLocalDraft: boolean }
   | { kind: "unreadable" }
-  | { kind: "invalid" };
+  | { kind: "invalid" }
+  /** Ett nytt projekt har startats; det förra ligger kvar att ta tillbaka. */
+  | { kind: "newProject"; previousName: string };
 
 type State = {
   config: Configuration;
@@ -322,6 +325,11 @@ type Actions = {
   dismissShareNotice: () => void;
   /** Går tillbaka till utkastet som delningslänken skrev över. */
   restorePreviousDraft: () => boolean;
+  /**
+   * Startar ett nytt projekt. Det som var öppet sparas som räddningskopia och
+   * kan tas tillbaka från notisen, så att knappen aldrig kostar någon arbete.
+   */
+  newProject: (config: Configuration, note: string) => void;
 
   undo: () => void;
   redo: () => void;
@@ -432,8 +440,10 @@ export const useConfigStore = create<State & Actions>((set, get) => {
       translate(locale, key, vars);
   };
 
-  const commit = (next: Configuration) => {
+  const commit = (proposed: Configuration) => {
     const { config, past, library } = get();
+    // Hallens form följer hallens mått: urtagen byggs om när måtten ändras.
+    const next = syncHallShape(config, proposed, t()("zone.outside"));
     if (gestureBase) {
       // Mitt i ett drag: syns direkt, sparas och loggas när draget släpps.
       set({ config: next, layout: computeLayout(next, library, t()) });
@@ -1213,6 +1223,26 @@ export const useConfigStore = create<State & Actions>((set, get) => {
     },
 
     dismissShareNotice: () => set({ shareNotice: null }),
+
+    newProject: (next, note) => {
+      const previous = get().config;
+      const worth =
+        !isPristine(previous) &&
+        (previous.line.length > 0 || previous.drawn.length > 0);
+      if (worth && typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(RESCUE_KEY, JSON.stringify(previous));
+        } catch {
+          // Utan plats för räddningskopian erbjuds den inte heller.
+        }
+      }
+      get().load(next, { resetHistory: true, note });
+      set({
+        shareNotice: worth
+          ? { kind: "newProject", previousName: previous.projectName }
+          : null,
+      });
+    },
 
     restorePreviousDraft: () => {
       if (typeof window === "undefined") return false;

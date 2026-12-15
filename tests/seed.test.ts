@@ -67,3 +67,25 @@ describe.runIf(existsSync(SEED))("data/library.json", () => {
     }
   });
 });
+
+describe.runIf(existsSync(SEED))("rättade portar", () => {
+  it("paketlyften går längs stativet, över gafflarna", async () => {
+    const { mergeSeedInto } = await import("@/lib/seedMerge");
+    const seed = JSON.parse(readFileSync(SEED, "utf-8"));
+    const lift = seed.machines.find((m: Machine) => m.id === "paketlyft-fast");
+    expect(lift.ports.map((p: Machine["ports"][number]) => p.dir)).toEqual(["y+", "y+"]);
+
+    // En databas med de gamla portarna får de rättade …
+    const stored = JSON.parse(JSON.stringify(seed));
+    const old = stored.machines.find((m: Machine) => m.id === "paketlyft-fast");
+    old.ports[0] = { ...old.ports[0], pos: { x: 0, y: 1825 }, dir: "x+" };
+    old.ports[1] = { ...old.ports[1], pos: { x: 2584, y: 1825 }, dir: "x+" };
+    const merged = mergeSeedInto(stored, seed).document;
+    expect(merged.machines.find((m: Machine) => m.id === "paketlyft-fast")!.ports).toEqual(lift.ports);
+
+    // … men portar som admin själv ändrat står kvar.
+    old.ports[0] = { ...old.ports[0], pos: { x: 100, y: 1825 } };
+    const kept = mergeSeedInto(stored, seed).document;
+    expect(kept.machines.find((m: Machine) => m.id === "paketlyft-fast")!.ports[0].pos).toEqual({ x: 100, y: 1825 });
+  });
+});

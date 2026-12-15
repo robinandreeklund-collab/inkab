@@ -422,8 +422,8 @@ export const BUILTIN_MACHINES: Machine[] = [
       {
         id: "in",
         role: "in",
-        pos: { x: 0, y: 3100 },
-        dir: "x+",
+        pos: { x: 650, y: 0 },
+        dir: "y+",
         levelMm: 900,
         widthMm: [600, 1600],
         allowsDirectionChange: false,
@@ -431,8 +431,8 @@ export const BUILTIN_MACHINES: Machine[] = [
       {
         id: "out",
         role: "out",
-        pos: { x: 2600, y: 3100 },
-        dir: "x+",
+        pos: { x: 650, y: 6200 },
+        dir: "y+",
         levelMm: 900,
         widthMm: [600, 1600],
         allowsDirectionChange: false,
@@ -1633,11 +1633,11 @@ export const CATEGORY_LABEL: Record<MachineCategory, string> = {
   infeed: "Inmatning",
   stacking: "Paketläggning",
   stickers: "Ströläggning",
-  transport: "Transport",
-  processing: "Bearbetning",
-  finishing: "Finish",
+  transport: "Transportörer",
+  processing: "Lyftar och pressar",
+  finishing: "Emballering",
   outfeed: "Utlastning",
-  control: "Styr",
+  control: "Styrning",
 };
 
 /** Rimlig ordning i kedjan; används för att varna om linjen är felsorterad. */

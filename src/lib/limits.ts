@@ -8,7 +8,7 @@ import type { Hall, Product, ProductValueKey } from "./types";
  * ta emot ett värde som servern sedan underkände — och då slutade priset,
  * sparandet och delningslänken att fungera utan att något sa varför.
  */
-export const HALL_LIMITS: Record<keyof Hall, readonly [number, number]> = {
+export const HALL_LIMITS: Record<Exclude<keyof Hall, "shape">, readonly [number, number]> = {
   lengthMm: [5000, 300000],
   widthMm: [5000, 150000],
   clearHeightMm: [2000, 30000],

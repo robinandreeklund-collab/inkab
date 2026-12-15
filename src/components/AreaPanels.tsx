@@ -11,6 +11,8 @@ import { drawnLook } from "@/lib/drawnStyle";
 import { dimensionLength } from "@/lib/dimensions";
 import { clampTo, HALL_LIMITS, setProductValue } from "@/lib/limits";
 import { useT } from "@/lib/i18n";
+import { HALL_SHAPES, applyHallShape, clampShape, defaultShape } from "@/lib/hallShape";
+import type { HallShape, HallShapeKind } from "@/lib/types";
 import { displayY, storedY } from "@/lib/coords";
 import {
   Button,
@@ -362,7 +364,114 @@ function HallArea() {
           {t("area.hall.heightHelp")}
         </p>
       </Block>
+      <HallShapePicker />
     </>
+  );
+}
+
+const SHAPE_GLYPH: Record<HallShapeKind, string> = {
+  rect: "M4 4h32v20H4z",
+  L: "M4 4h20v9h12v11H4z",
+  U: "M4 4h10v10h12V4h10v20H4z",
+  T: "M4 4h32v9H26v11H14V13H4z",
+  chamfer: "M4 4h23l9 9v11H4z",
+};
+
+/**
+ * Hallens form. Testarna ville rita en L-formad hall och hittade inte hur:
+ * vägen gick via en zon som hette "Utanför lokalen". Nu är formen ett val
+ * med bild, och urtaget går att vrida och måttsätta.
+ */
+function HallShapePicker() {
+  const t = useT();
+  const { config, update } = useConfigStore();
+  const shape: HallShape = config.hall.shape ?? defaultShape("rect", config.hall);
+  const name = t("zone.outside");
+
+  const choose = (kind: HallShapeKind) =>
+    update((d) =>
+      applyHallShape(
+        d,
+        kind === shape.kind ? shape : defaultShape(kind, d.hall),
+        name,
+      ),
+    );
+  const change = (patch: Partial<HallShape>) =>
+    update((d) => applyHallShape(d, clampShape({ ...shape, ...patch }, d.hall), name));
+
+  return (
+    <Block title={t("hallShape.title")}>
+      <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={t("hallShape.title")}>
+        {HALL_SHAPES.map((kind) => {
+          const active = shape.kind === kind;
+          return (
+            <button
+              key={kind}
+              role="radio"
+              aria-checked={active}
+              onClick={() => choose(kind)}
+              title={t(`hallShape.${kind}`)}
+              aria-label={t(`hallShape.${kind}`)}
+              className={[
+                "flex min-w-0 flex-col items-center gap-1 rounded-md border px-0.5 py-1.5 text-[10.5px] leading-tight",
+                active
+                  ? "border-accent bg-wash text-accentdeep shadow-[inset_0_0_0_1px_theme(colors.accent)]"
+                  : "border-divider bg-white text-subtle hover:border-[#b3bac2]",
+              ].join(" ")}
+            >
+              <svg width="40" height="28" viewBox="0 0 40 28" aria-hidden>
+                <path
+                  d={SHAPE_GLYPH[kind]}
+                  fill={active ? "#ffffff" : "#f6f7f8"}
+                  stroke={active ? "#2f5f8a" : "#17202a"}
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {t(`hallShape.${kind}.short`)}
+            </button>
+          );
+        })}
+      </div>
+      {shape.kind !== "rect" ? (
+        <div className="anim-fade mt-3 flex flex-col gap-2">
+          <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+            <Field label={t("hallShape.a")}>
+              <NumberInput
+                value={meters(shape.aMm)}
+                onCommit={(raw) => {
+                  const mm = parseMeters(raw);
+                  if (mm !== null) change({ aMm: mm });
+                }}
+              />
+            </Field>
+            <Field label={t("hallShape.b")}>
+              <NumberInput
+                value={meters(shape.bMm)}
+                onCommit={(raw) => {
+                  const mm = parseMeters(raw);
+                  if (mm !== null) change({ bMm: mm });
+                }}
+              />
+            </Field>
+            <button
+              onClick={() => change({ turn: ((shape.turn + 1) % 4) as HallShape["turn"] })}
+              title={t("hallShape.turnHint")}
+              className="flex h-9 items-center gap-1.5 rounded border border-[#d3d8de] bg-white px-2.5 text-[13px] hover:bg-paper"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+                <path d="M13 8a5 5 0 1 1-1.5-3.6" />
+                <path d="M13 2.5v2.8h-2.8" />
+              </svg>
+              {t("hallShape.turn")}
+            </button>
+          </div>
+          <p className="text-[12px] leading-relaxed text-muted">{t("hallShape.help")}</p>
+        </div>
+      ) : (
+        <p className="mt-2 text-[12px] leading-relaxed text-muted">{t("hallShape.rectHelp")}</p>
+      )}
+    </Block>
   );
 }
 

@@ -9,6 +9,7 @@ import { startTour } from "./Tour";
 import { AuthDialog, type SessionUser } from "./AuthDialog";
 import { cx, Segmented } from "./ui";
 import { StepNav } from "./StepNav";
+import { emptyConfig } from "@/lib/templates";
 import { LOCALES, LOCALE_SHORT, useLocale, useT } from "@/lib/i18n";
 
 export function Topbar({
@@ -60,6 +61,7 @@ export function Topbar({
         */}
       {screen !== "onboarding" ? (
         <div className="flex min-w-0 flex-1 items-center gap-3 border-l border-divider pl-4">
+          <NewProjectButton />
           <label title={t("top.projectNameHint")} className="flex min-w-0 max-w-[300px] flex-1 items-center gap-2">
             <span className="flex-none text-[13px] text-subtle">{t("top.project")}</span>
             <input
@@ -229,8 +231,72 @@ function IconButton({
 
 function MenuItem({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button role="menuitem" onClick={onClick} className="flex h-8 w-full items-center rounded px-2.5 text-left text-sm hover:bg-paper">
+    <button role="menuitem" onClick={onClick} className="flex min-h-8 w-full flex-col items-start justify-center rounded px-2.5 py-1.5 text-left text-sm hover:bg-paper">
       {children}
     </button>
+  );
+}
+
+/**
+ * Nytt projekt, åtkomligt hela tiden.
+ *
+ * Förut fanns vägen bara via logotypen och startsidan, och efter demon eller
+ * guiden letade testarna efter en knapp som inte fanns. Det öppna projektet
+ * sparas som räddningskopia (se newProject) och kan tas tillbaka.
+ */
+function NewProjectButton() {
+  const t = useT();
+  const newProject = useConfigStore((s) => s.newProject);
+  const setScreen = useConfigStore((s) => s.setScreen);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <div className="relative flex-none">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex h-8 items-center gap-1.5 rounded border border-[#d3d8de] bg-white px-2.5 text-sm font-medium text-ink hover:bg-paper"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <path d="M8 3v10M3 8h10" />
+        </svg>
+        {t("newProject.button")}
+      </button>
+      {open ? (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div role="menu" className="anim-enter absolute left-0 top-10 z-50 w-[300px] rounded-lg border border-divider bg-white p-1.5 shadow-lg">
+            <MenuItem
+              onClick={() => {
+                setOpen(false);
+                newProject(emptyConfig(t), "Startade ett nytt projekt med tom hall");
+              }}
+            >
+              <span className="block font-medium">{t("newProject.empty")}</span>
+              <span className="block text-[12px] text-muted">{t("newProject.empty.hint")}</span>
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setOpen(false);
+                setScreen("onboarding");
+                setTimeout(() => document.getElementById("mallar")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+              }}
+            >
+              <span className="block font-medium">{t("newProject.template")}</span>
+              <span className="block text-[12px] text-muted">{t("newProject.template.hint")}</span>
+            </MenuItem>
+            <p className="mt-1 border-t border-divider px-2.5 pb-1 pt-2 text-[12px] text-muted">{t("newProject.safe")}</p>
+          </div>
+        </>
+      ) : null}
+    </div>
   );
 }

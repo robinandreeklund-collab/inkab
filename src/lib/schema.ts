@@ -85,6 +85,14 @@ export const configurationSchema = z.object({
     lengthMm: bounded(HALL_LIMITS.lengthMm),
     widthMm: bounded(HALL_LIMITS.widthMm),
     clearHeightMm: bounded(HALL_LIMITS.clearHeightMm),
+    shape: z
+      .object({
+        kind: z.enum(["rect", "L", "U", "T", "chamfer"]),
+        turn: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+        aMm: z.number().int().min(0).max(HALL_LIMITS.lengthMm[1]),
+        bMm: z.number().int().min(0).max(HALL_LIMITS.widthMm[1]),
+      })
+      .optional(),
   }),
   product: z
     .object({

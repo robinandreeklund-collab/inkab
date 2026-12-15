@@ -25,7 +25,7 @@ import { drawnLook, drawnPath } from "@/lib/drawnStyle";
 import { idsInBox, selectionBox } from "@/lib/selection";
 import { snapMove, type SnapGuide } from "@/lib/machineSnap";
 import { ObjectSymbol } from "./ObjectSymbol";
-import { DIR_VEC, transformDir } from "@/lib/geometry";
+import { DIR_VEC, cutTriangle, transformDir } from "@/lib/geometry";
 import { HALL_LIMITS } from "@/lib/limits";
 import {
   dimensionLength,
@@ -905,7 +905,7 @@ export function CadView() {
          * proportioner inte matchar blir det en remsa ovanför och under —
          * och med färgen bara på rutan fick man två olika "utanför".
          */
-        style={{ cursor, background: "#e9eaec" }}
+        style={{ cursor, background: CANVAS_BG }}
         onWheel={onWheel}
       >
         <defs>
@@ -1384,6 +1384,7 @@ function Plan2D({
         <DrawnShape
           key={d.id}
           object={d}
+          hallBox={hallBox}
           selected={selected.has(d.id)}
           strokeUnit={strokeUnit}
           onDown={onDrawnDown}
@@ -1645,15 +1646,102 @@ function DiagnosticBadges({
   );
 }
 
-/** Ett ritat objekt i planvyn. Varje typ har sitt eget uttryck. */
-function DrawnShape({
+/**
+ * En bit av hallens rektangel som inte är golv: så ritas en L-, U- eller
+ * T-formad hall och ett avfasat hörn.
+ *
+ * Biten ritas som det som ligger utanför hallen — samma bakgrund som runt
+ * ritningen — och ytterväggen följer dess inre kanter. Hallens ram under
+ * biten täcks över, så att formen läses som den är och inte som en
+ * rektangel med en grå fläck i.
+ */
+const CANVAS_BG = "#e9eaec";
+
+function HallCut({
   object,
+  hallBox,
   selected,
   strokeUnit,
   onDown,
   tip,
 }: {
   object: DrawnObject;
+  hallBox: Box;
+  selected: boolean;
+  strokeUnit: number;
+  onDown: (o: DrawnObject, e: React.PointerEvent) => void;
+  tip: ReturnType<TipHandlers>;
+}) {
+  const wall = strokeUnit * 3.6;
+  const eps = 1;
+  const hx0 = hallBox.x;
+  const hy0 = hallBox.y;
+  const hx1 = hallBox.x + hallBox.l;
+  const hy1 = hallBox.y + hallBox.w;
+  const onBorder = (a: Vec2, b: Vec2) =>
+    (Math.abs(a.x - b.x) < eps && (Math.abs(a.x - hx0) < eps || Math.abs(a.x - hx1) < eps)) ||
+    (Math.abs(a.y - b.y) < eps && (Math.abs(a.y - hy0) < eps || Math.abs(a.y - hy1) < eps));
+
+  const box = { x: object.x, y: object.y, l: object.l, w: object.w };
+  const corners: Vec2[] = object.cut
+    ? cutTriangle(box, object.cut)
+    : [
+        { x: box.x, y: box.y },
+        { x: box.x + box.l, y: box.y },
+        { x: box.x + box.l, y: box.y + box.w },
+        { x: box.x, y: box.y + box.w },
+      ];
+  // Fyllningen sträcker sig ut över ramen där biten ligger mot den.
+  const grow = (q: Vec2): Vec2 => ({
+    x: Math.abs(q.x - hx0) < eps ? q.x - wall : Math.abs(q.x - hx1) < eps ? q.x + wall : q.x,
+    y: Math.abs(q.y - hy0) < eps ? q.y - wall : Math.abs(q.y - hy1) < eps ? q.y + wall : q.y,
+  });
+  const fill = "M" + corners.map(grow).map((q) => `${q.x} ${q.y}`).join("L") + "Z";
+  const edges = corners
+    .map((a, i) => [a, corners[(i + 1) % corners.length]] as const)
+    .filter(([a, b]) => !onBorder(a, b));
+
+  return (
+    <g style={{ cursor: "grab" }} onPointerDown={(e) => onDown(object, e)} {...tip}>
+      <path d={fill} fill={CANVAS_BG} />
+      {edges.map(([a, b], i) => (
+        <line
+          key={i}
+          x1={a.x}
+          y1={a.y}
+          x2={b.x}
+          y2={b.y}
+          stroke="#17202a"
+          strokeOpacity={0.9}
+          strokeWidth={wall}
+          strokeLinecap="square"
+        />
+      ))}
+      {selected ? (
+        <path
+          d={drawnPath(object)}
+          fill="#2f5f8a"
+          fillOpacity={0.06}
+          stroke="#2f5f8a"
+          strokeWidth={strokeUnit * 2}
+          strokeDasharray={`${strokeUnit * 6} ${strokeUnit * 4}`}
+        />
+      ) : null}
+    </g>
+  );
+}
+
+/** Ett ritat objekt i planvyn. Varje typ har sitt eget uttryck. */
+function DrawnShape({
+  object,
+  hallBox,
+  selected,
+  strokeUnit,
+  onDown,
+  tip,
+}: {
+  object: DrawnObject;
+  hallBox: Box;
   selected: boolean;
   strokeUnit: number;
   onDown: (o: DrawnObject, e: React.PointerEvent) => void;
@@ -1665,6 +1753,17 @@ function DrawnShape({
    * får sitt utseende utan en rad här.
    */
   const zone = object.kind === "zone" ? zoneDef(object.zone) : null;
+  if (zone && (zone.id === "outside" || zone.id === "angled"))
+    return (
+      <HallCut
+        object={object}
+        hallBox={hallBox}
+        selected={selected}
+        strokeUnit={strokeUnit}
+        onDown={onDown}
+        tip={tip}
+      />
+    );
   const look = drawnLook(object);
   const style = {
     fill: look.pattern ? `url(#${look.pattern})` : look.fill,

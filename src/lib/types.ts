@@ -324,10 +324,23 @@ export type DrawnObject = {
   h: number;
 };
 
+export type HallShapeKind = "rect" | "L" | "U" | "T" | "chamfer";
+
+/** Hallens form utöver rektangeln, se lib/hallShape. */
+export type HallShape = {
+  kind: HallShapeKind;
+  /** Vilket hörn (L, avfasat) eller vilken sida (U, T): 0–3. */
+  turn: 0 | 1 | 2 | 3;
+  /** Urtagets mått längs x och längs y, mm. */
+  aMm: number;
+  bMm: number;
+};
+
 export type Hall = {
   lengthMm: number;
   widthMm: number;
   clearHeightMm: number;
+  shape?: HallShape;
 };
 
 export type Product = {

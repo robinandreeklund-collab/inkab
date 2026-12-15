@@ -103,17 +103,30 @@ export function LibraryBar() {
       data-tour="library"
       aria-label={t("library.title")}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
-        <Segmented
-          ariaLabel={t("top.view")}
-          value={view}
-          options={[
-            { value: "2d" as const, label: t("top.view.plan") },
-            { value: "model" as const, label: t("top.view.model") },
-          ]}
-          onChange={setView}
-        />
-        <nav aria-label={t("library.title")} className="flex flex-wrap items-center gap-0.5">
+      <div className="flex flex-col gap-1.5 px-4 pb-2 pt-2.5">
+        <div className="flex items-center gap-3">
+          <Segmented
+            ariaLabel={t("top.view")}
+            value={view}
+            options={[
+              { value: "2d" as const, label: t("top.view.plan") },
+              { value: "model" as const, label: t("top.view.model") },
+            ]}
+            onChange={setView}
+          />
+          {view === "2d" ? (
+            <div role="group" aria-label={t("rail.layers")} className="ml-auto flex items-center gap-1.5">
+              <span className="text-[13px] text-muted">{t("rail.layers")}</span>
+              <Tip side="bottom" title={t("cad.zones")} body={t("tip.zones.body")} shortcut="G">
+                <LayerChip on={showZones} onClick={toggleZones} label={t("rail.zones")} />
+              </Tip>
+              <Tip side="bottom" title={t("cad.flow")} body={t("tip.flow.body")} shortcut="P">
+                <LayerChip on={showFlow} onClick={toggleFlow} label={t("rail.flow")} />
+              </Tip>
+            </div>
+          ) : null}
+        </div>
+        <nav aria-label={t("library.title")} className="-ml-1.5 flex flex-wrap items-center gap-0.5">
           <span className="px-1.5 text-[13px] text-muted">{t("library.add")}</span>
           {tabs.map((x) => (
             <button
@@ -122,7 +135,7 @@ export function LibraryBar() {
               aria-expanded={tab === x.id}
               aria-haspopup="true"
               className={cx(
-                "flex h-8 items-center gap-1 whitespace-nowrap rounded pl-2.5 pr-2 text-sm",
+                "flex h-8 items-center gap-0.5 whitespace-nowrap rounded pl-2 pr-1.5 text-[13.5px]",
                 tab === x.id ? "bg-wash text-accentdeep" : "text-ink hover:bg-[#e9ebee]",
               )}
             >
@@ -136,7 +149,7 @@ export function LibraryBar() {
             onClick={() => pick("all")}
             aria-expanded={tab === "all"}
             className={cx(
-              "ml-1 flex h-8 items-center gap-1.5 rounded px-2.5 text-sm",
+              "ml-0.5 flex h-8 items-center gap-1.5 rounded px-2 text-[13.5px]",
               tab === "all" ? "bg-wash text-accentdeep" : "text-subtle hover:bg-[#e9ebee] hover:text-ink",
             )}
             title={t("sidebar.search")}
@@ -148,17 +161,6 @@ export function LibraryBar() {
             {t("library.searchShort")}
           </button>
         </nav>
-        {view === "2d" ? (
-          <div role="group" aria-label={t("rail.layers")} className="ml-auto flex items-center gap-1.5">
-            <span className="text-[13px] text-muted">{t("rail.layers")}</span>
-            <Tip side="bottom" title={t("cad.zones")} body={t("tip.zones.body")} shortcut="G">
-              <LayerChip on={showZones} onClick={toggleZones} label={t("rail.zones")} />
-            </Tip>
-            <Tip side="bottom" title={t("cad.flow")} body={t("tip.flow.body")} shortcut="P">
-              <LayerChip on={showFlow} onClick={toggleFlow} label={t("rail.flow")} />
-            </Tip>
-          </div>
-        ) : null}
       </div>
 
       {tab ? (

@@ -15,11 +15,11 @@ import { requestTour } from "./Tour";
 const CARD = "rounded-lg border border-[rgba(23,32,42,0.09)] bg-white";
 
 export function Onboarding() {
-  const { load, setScreen, library, libraryLoaded, config } = useConfigStore();
+  const { load, newProject, setScreen, library, libraryLoaded, config } = useConfigStore();
   const t = useT();
 
   const start = (next: Parameters<typeof load>[0], what: string) => {
-    load(next, { resetHistory: true, note: what });
+    newProject(next, what);
     requestTour();
     setScreen("configurator");
   };

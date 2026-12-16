@@ -516,7 +516,7 @@ function Toolbar({
   user: SessionUser | null;
 }) {
   const t = useT();
-  const { config } = useConfigStore();
+  const { config, layout, submission } = useConfigStore();
   const [submitting, setSubmitting] = useState(false);
   const [login, setLogin] = useState(false);
   /*
@@ -527,6 +527,8 @@ function Toolbar({
    * aldrig betrodd.
    */
   const empty = !canSubmitQuote(config);
+  // Samma spärr som i stegets panel: fel i layouten stoppar inskickningen.
+  const hasErrors = layout.diagnostics.some((d) => d.severity === "error");
 
   /*
    * Två handlingar, och inget annat.
@@ -557,11 +559,17 @@ function Toolbar({
             </Button>
             <Button
               variant="primary"
-              disabled={empty}
+              disabled={empty || hasErrors}
               title={empty ? t("submit.emptyLine") : undefined}
               onClick={() => setSubmitting(true)}
             >
-              {t("quote.submit")}
+              {empty
+                ? t("quote.addFirst")
+                : hasErrors
+                  ? t("quote.fixFirst")
+                  : submission
+                    ? t("quote.update")
+                    : t("quote.request")}
             </Button>
           </div>
         </div>

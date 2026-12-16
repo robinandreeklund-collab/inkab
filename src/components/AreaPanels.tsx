@@ -1050,13 +1050,109 @@ function CapacityMeter() {
 
 function QuoteArea() {
   const t = useT();
-  const { config, layout, setScreen, toggleDiagnostics, update } =
-    useConfigStore();
-  const errors = layout.diagnostics.filter(
-    (d) => d.severity === "error",
-  ).length;
+  const {
+    config,
+    layout,
+    setScreen,
+    setArea,
+    toggleDiagnostics,
+    update,
+    setSubmitOpen,
+    submission,
+  } = useConfigStore();
+  const errors = layout.diagnostics.filter((d) => d.severity === "error").length;
+  const warnings = layout.diagnostics.filter((d) => d.severity === "warning").length;
+  const machines = config.line.length;
+  /*
+   * Spärren: en linje med fel eller utan maskiner går inte att skicka.
+   * Säljaren ska få ett underlag som håller, och kunden ska se varför
+   * knappen inte går att trycka på — inte gissa.
+   */
+  const ready = machines > 0 && errors === 0;
+
+  /*
+   * Kontrollen innan man skickar: en rad per steg, bockad eller med en
+   * länk dit det som saknas går att rätta. Det är hela flödet på fyra rader.
+   */
+  const checks: { ok: boolean; text: string; action?: { label: string; run: () => void } }[] = [
+    {
+      ok: true,
+      text: t("check.hall", { l: meters(config.hall.lengthMm), w: meters(config.hall.widthMm) }),
+      action: { label: t("check.change"), run: () => setArea("site") },
+    },
+    {
+      ok: true,
+      text: t("check.product", {
+        l: meters(config.product.packageLengthMm),
+        rate: config.product.targetPackagesPerHour,
+      }),
+      action: { label: t("check.change"), run: () => setArea("product") },
+    },
+    {
+      ok: machines > 0,
+      text: machines > 0 ? t("check.machines", { count: machines }) : t("check.noMachines"),
+      action: machines > 0 ? undefined : { label: t("check.add"), run: () => setArea("plant") },
+    },
+    {
+      ok: errors === 0,
+      text: errors === 0 ? t("check.noErrors") : t("check.errors", { count: errors }),
+      action:
+        errors === 0
+          ? undefined
+          : {
+              label: t("check.show"),
+              run: () => {
+                setArea("plant");
+                toggleDiagnostics(true);
+              },
+            },
+    },
+  ];
+
   return (
     <>
+      {submission ? (
+        <p className="anim-enter mb-5 rounded-md bg-[#e5f1ea] p-3 text-[13px] leading-relaxed text-[#23603a]">
+          {t("quote.sentNote", {
+            date: new Date(submission.at).toLocaleString(undefined, {
+              dateStyle: "short",
+              timeStyle: "short",
+            }),
+            reference: submission.reference,
+          })}
+        </p>
+      ) : null}
+
+      <Block title={t("check.title")}>
+        <ul className="space-y-2 text-[13.5px]">
+          {checks.map((check) => (
+            <li key={check.text} className="flex items-start gap-2.5">
+              {check.ok ? (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#2f7a4b" strokeWidth="1.8" className="mt-0.5 flex-none" aria-hidden>
+                  <path d="m3 8.5 3.2 3L13 4.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <SeverityIcon severity="error" size={16} className="mt-0.5 flex-none" />
+              )}
+              <span className={cx("min-w-0 flex-1", check.ok ? "text-ink" : "text-danger")}>{check.text}</span>
+              {check.action ? (
+                <button
+                  onClick={check.action.run}
+                  className="flex-none text-[12.5px] text-accent hover:text-accentdeep hover:underline"
+                >
+                  {check.action.label}
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {warnings > 0 ? (
+          <p className="mt-2.5 text-[12px] leading-relaxed text-warn">
+            {t("check.warnings", { count: warnings })}
+          </p>
+        ) : null}
+      </Block>
+
       {/*
        * Namnet frågas där det börjar betyda något.
        *
@@ -1073,42 +1169,25 @@ function QuoteArea() {
           aria-label={t("top.projectName")}
           className="h-9 w-full rounded border border-[#d3d8de] px-2.5 text-sm outline-none focus:border-accent"
         />
-        <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-          {t("area.quote.nameHelp")}
-        </p>
       </Block>
-      <Block title={t("area.quote.summary")}>
-        <ul className="space-y-1 text-[12px]">
-          <li>{t("area.quote.machines", { count: config.line.length })}</li>
-          <li>
-            {t("area.quote.hall", {
-              l: meters(config.hall.lengthMm),
-              w: meters(config.hall.widthMm),
-            })}
-          </li>
-          <li className={errors ? "text-danger" : undefined}>
-            {errors
-              ? t("area.quote.errors", { count: errors })
-              : t("area.quote.noErrors")}
-          </li>
-        </ul>
-        {errors ? (
-          <Button
-            size="sm"
-            className="mt-2"
-            onClick={() => toggleDiagnostics(true)}
-          >
-            {t("area.line.showIssues")}
-          </Button>
-        ) : null}
-      </Block>
+
       <div className="space-y-2">
         <Button
           variant="primary"
           className="w-full"
-          onClick={() => setScreen("quote")}
+          disabled={!ready}
+          onClick={() => setSubmitOpen(true)}
         >
-          {t("guide.quote.go")}
+          {!ready
+            ? machines === 0
+              ? t("quote.addFirst")
+              : t("quote.fixFirst")
+            : submission
+              ? t("quote.update")
+              : t("quote.request")}
+        </Button>
+        <Button className="w-full" onClick={() => setScreen("quote")}>
+          {t("quote.viewSheet")}
         </Button>
         <ShareButton />
       </div>
@@ -1157,12 +1236,7 @@ function ShareButton() {
         <p className="mt-1 text-[12px] leading-relaxed text-warn">
           {t("sidebar.shareLong")}
         </p>
-      ) : (
-        <p className="mt-1 text-[12px] leading-relaxed text-muted">
-          Hela konfigurationen ligger i länken. Inget sparas på servern, och
-          mottagaren behöver inget konto.
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }

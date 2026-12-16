@@ -17,6 +17,7 @@ import { NavMenu } from "./NavMenu";
 import { AreaPanel } from "./AreaPanel";
 import { StatusBar } from "./StatusBar";
 import { Topbar } from "./Topbar";
+import { SubmitQuoteDialog } from "./SubmitQuoteDialog";
 import { MODEL_TOOLS, ToolRail } from "./ToolRail";
 import { cx } from "./ui";
 import type { PriceResult, Role } from "@/lib/server/pricing";
@@ -51,6 +52,8 @@ export function AppShell() {
     turnMachine,
     mirrorMachine,
     proposalId,
+    submitOpen,
+    setSubmitOpen,
   } = useConfigStore();
 
   const t = useT();
@@ -408,6 +411,18 @@ export function AppShell() {
             )}
           </div>
         </main>
+
+        {/* Offertrutan, öppnad från sista stegets knapp "Begär offert". */}
+        {submitOpen ? (
+          <SubmitQuoteDialog
+            onClose={() => setSubmitOpen(false)}
+            user={user}
+            onLogin={() => {
+              setSubmitOpen(false);
+              setAskLogin(true);
+            }}
+          />
+        ) : null}
 
         {inspectorOpen ? (
           <AreaPanel price={price} role={role} />

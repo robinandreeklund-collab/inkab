@@ -203,6 +203,13 @@ type State = {
    * skriver tillbaka till samma rad i stället för att lägga en kopia bredvid.
    */
   proposalId: string | null;
+  /** Offertrutan, öppen från stegets panel. */
+  submitOpen: boolean;
+  /**
+   * Senaste inskickningen av det här projektet: referens, när och vilken
+   * gång i ordningen. Knappen blir då "Skicka uppdatering".
+   */
+  submission: { reference: string; at: string; version: number } | null;
   /** Ytan som är öppen i högerpanelen. Se lib/areas.ts. */
   area: Area;
   /** Utfällda delar i stegets panel. Se SectionId. */
@@ -265,6 +272,9 @@ type Actions = {
   note: (kind: LogKind, text: string, detail?: string) => void;
   setLog: (entries: LogEntry[]) => void;
   setProposalId: (id: string | null) => void;
+  setSubmitOpen: (open: boolean) => void;
+  /** Kallas när en inskickning gått igenom. */
+  recordSubmission: (reference: string) => void;
   clearLog: () => void;
   load: (
     config: Configuration,
@@ -507,6 +517,8 @@ export const useConfigStore = create<State & Actions>((set, get) => {
     shareNotice: null,
     log: [],
     proposalId: null,
+    submitOpen: false,
+    submission: null,
     area: "site",
     // Första delen i varje steg står öppen; resten är ett klick bort.
     openSections: ["hall", "machines", "line"],
@@ -680,6 +692,15 @@ export const useConfigStore = create<State & Actions>((set, get) => {
 
     note: (kind, text, detail) => note(logEntry(kind, text, detail)),
     setProposalId: (proposalId) => set({ proposalId }),
+    setSubmitOpen: (submitOpen) => set({ submitOpen }),
+    recordSubmission: (reference) =>
+      set((state) => ({
+        submission: {
+          reference,
+          at: new Date().toISOString(),
+          version: (state.submission?.version ?? 0) + 1,
+        },
+      })),
     setLog: (entries) => {
       const log = entries.slice(-LOG_LIMIT);
       set({ log });
@@ -722,6 +743,9 @@ export const useConfigStore = create<State & Actions>((set, get) => {
           future: [],
           selectedId: null,
           selectedIds: [],
+          // Ett annat projekt är inte inskickat bara för att det förra var det.
+          submission: null,
+          submitOpen: false,
         });
         persist(next);
         /*
